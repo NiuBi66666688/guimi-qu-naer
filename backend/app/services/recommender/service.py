@@ -28,7 +28,9 @@ ALGORITHMS = ["popular", "itemcf", "content", "ncf", "hybrid"]
 ALGORITHM_LABELS = {"popular": "热门榜", "itemcf": "ItemCF", "content": "基于内容", "ncf": "NCF", "hybrid": "混合重排"}
 TAU_KM = 100.0
 ALPHA_TYPE = 0.6  # 内容匹配里“类型路”的权重，文本路占 1 - ALPHA_TYPE
-WEIGHTS = {"ncf": 0.45, "content": 0.25, "popularity": 0.10, "distance": 0.15, "season": 0.05}
+# 混合重排权重（方案 v1.2）：NCF 0.45 / ItemCF 0.25 / 内容 0.10 / 类型匹配 0.15 / 热度 0.05；
+# 有位置时再叠加距离（τ = 100 km）与季节，按可用项归一化。
+WEIGHTS = {"ncf": 0.45, "itemcf": 0.25, "content": 0.10, "type": 0.15, "popularity": 0.05, "distance": 0.15, "season": 0.05}
 
 
 def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
@@ -90,6 +92,7 @@ class Recommender:
         self.city_coords: dict[int, tuple[float, float, str]] = {}
         self.ncf = None
         self.ncf_meta: dict = {}
+        self.ncf_user_pos: dict[int, int] = {}
 
     # ------------------------------------------------------------------ 加载
     def load(self) -> None:
@@ -184,16 +187,19 @@ class Recommender:
             if meta.get("item_ids") != [it.id for it in self.items]:
                 log.warning("ncf meta does not match current item pool, skipping ncf")
                 return
-            model = NCF(len(self.user_ids) if meta.get("user_ids") == self.user_ids else len(meta["user_ids"]), len(self.items))
-            if meta.get("user_ids") != self.user_ids:
-                log.warning("ncf user index mismatch, ncf disabled")
+            meta_users = list(meta.get("user_ids") or [])
+            # 训练后新注册的用户可以不在索引里（对他们单独回退）；但训练过的用户不能消失
+            if not set(meta_users) <= set(self.user_ids):
+                log.warning("ncf trained users missing from current pool, ncf disabled")
                 return
+            model = NCF(len(meta_users), len(self.items))
             state = torch.load(weights_path, map_location="cpu")
             model.load_state_dict(state)
             model.eval()
             self.ncf = model
             self.ncf_meta = meta
-            log.info("ncf model loaded")
+            self.ncf_user_pos = {u: i for i, u in enumerate(meta_users)}
+            log.info("ncf model loaded (%d users, %d items)", len(meta_users), len(self.items))
         except Exception as exc:  # torch 未安装或模型文件损坏时，NCF 自动降级
             log.info("ncf unavailable: %s", exc)
 
@@ -285,12 +291,13 @@ class Recommender:
         return (ALPHA_TYPE * type_score + (1 - ALPHA_TYPE) * text_score).astype(np.float32), type_score.astype(np.float32), text_score.astype(np.float32)
 
     def ncf_scores(self, user_id: int | None) -> np.ndarray | None:
-        if self.ncf is None or user_id is None or user_id not in self.user_pos:
+        if self.ncf is None or user_id is None:
             return None
-        if self.user_pos[user_id] >= self.ncf.n_users:  # 新注册用户不在训练时的索引里
+        idx = self.ncf_user_pos.get(user_id)
+        if idx is None:  # 训练之后才注册的用户：没有嵌入，回退到其他算法
             return None
         try:
-            return self.ncf.predict_all(self.user_pos[user_id])
+            return self.ncf.predict_all(idx)
         except Exception as exc:
             log.warning("ncf predict failed: %s", exc)
             return None
@@ -345,11 +352,11 @@ class Recommender:
             else:
                 total = _minmax(N)
         else:
-            parts = {"content": C, "popularity": P, "season": S}
+            parts = {"content": C, "type": _minmax(C_type), "popularity": P, "season": S}
             if N is not None:
                 parts["ncf"] = _minmax(N)
-            elif I is not None:
-                parts["ncf"] = I
+            if I is not None:
+                parts["itemcf"] = I
             if has_location:
                 parts["distance"] = G
             weights = {k: WEIGHTS[k] for k in parts}
