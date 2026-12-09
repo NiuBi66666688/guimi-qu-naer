@@ -29,7 +29,27 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  /* 平滑滚动交给 Lenis，避免与原生 scroll-behavior 冲突 */
+}
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* 描边空心标题（Flyward）：深色底用奶白描边，浅色底用梅紫描边 */
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.2px rgba(247, 245, 235, 0.75);
+}
+.text-outline-dark {
+  color: transparent;
+  -webkit-text-stroke: 1.2px rgba(67, 39, 59, 0.8);
 }
 
 body {

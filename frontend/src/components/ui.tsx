@@ -1,9 +1,11 @@
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { useAuth, useUi } from '@/store/auth'
-import { ALGORITHMS, AUTHOR, CATEGORY_EMOJI, CATEGORY_GRADIENT } from '@/lib/constants'
-import type { RecItem } from '@/types'
+import { ALGORITHMS, AUTHOR, CATEGORIES, CATEGORY_EMOJI, CATEGORY_GRADIENT } from '@/lib/constants'
+import { get } from '@/lib/api'
+import type { CityInfo, RecItem } from '@/types'
 
 /* ------------------------------------------------------------------ 基础 */
 
@@ -182,6 +184,7 @@ const NAV = [
   { to: '/recommend', label: '推荐' },
   { to: '/attractions', label: '景点库' },
   { to: '/lab/compare', label: '算法对比' },
+  { to: '/system', label: '系统一览' },
   { to: '/about', label: '关于' },
 ]
 
@@ -192,18 +195,21 @@ export function PillNav() {
   const navigate = useNavigate()
   return (
     <div className="fixed inset-x-0 top-0 z-50 border-b border-plum/10 bg-cream/90 backdrop-blur">
-      <nav className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 md:px-6">
-        <Link to="/" className="font-display text-base tracking-wide text-plum">
-          闺蜜，您去哪啊？
-        </Link>
-        <div className="ml-4 hidden items-center gap-1 md:flex">
+      <nav className="mx-auto grid h-14 w-full max-w-6xl grid-cols-[1fr_auto_1fr] items-center px-4 md:px-6">
+        <div className="hidden items-center gap-6 md:flex">
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => `rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${isActive ? 'bg-plum text-cream' : 'text-plum/75 hover:text-plum'}`}>
+            <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => `text-sm text-plum/75 transition-colors hover:text-plum ${isActive ? 'text-plum underline decoration-terra decoration-2 underline-offset-8' : ''}`}>
               {n.label}
             </NavLink>
           ))}
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <button type="button" aria-label="菜单" onClick={() => setOpen(!open)} className="justify-self-start text-xl font-bold text-plum md:hidden">
+          ☰
+        </button>
+        <Link to="/" className="justify-self-center font-serif text-sm tracking-[0.3em] text-plum md:text-base">
+          BESTIE, WHERE TO?
+        </Link>
+        <div className="flex items-center justify-self-end gap-2">
           {dataMode === 'mock' && <span className="hidden rounded-full bg-terra-soft px-2.5 py-1 text-xs font-semibold text-terra sm:inline">演示数据</span>}
           {user ? (
             <>
@@ -212,7 +218,7 @@ export function PillNav() {
               </Link>
               <button
                 type="button"
-                className="rounded-full px-2 py-1.5 text-sm text-plum/70 hover:text-plum"
+                className="hidden rounded-full px-2 py-1.5 text-sm text-plum/70 hover:text-plum sm:inline"
                 onClick={() => {
                   logout()
                   navigate('/')
@@ -222,21 +228,13 @@ export function PillNav() {
               </button>
             </>
           ) : (
-            <>
-              <Link to="/login" className="rounded-full px-3 py-1.5 text-sm font-semibold text-plum">
-                登录
-              </Link>
-              <Link to="/register" className="hidden rounded-full bg-plum px-3 py-1.5 text-sm font-semibold text-cream sm:inline">
-                注册
-              </Link>
-            </>
+            <Link to="/login" className="rounded-full px-3 py-1.5 text-sm font-semibold text-plum">
+              登录
+            </Link>
           )}
-          <Link to="/recommend" className="hidden rounded-full bg-terra px-4 py-1.5 text-sm font-semibold text-paper hover:bg-terra-deep md:inline">
-            开始推荐 →
+          <Link to="/recommend" className="rounded-full border border-plum/40 px-4 py-1.5 text-sm font-semibold text-plum transition-colors hover:bg-plum hover:text-cream">
+            开始推荐
           </Link>
-          <button type="button" aria-label="菜单" onClick={() => setOpen(!open)} className="rounded-full px-2.5 py-1 text-lg font-bold text-plum md:hidden">
-            ☰
-          </button>
         </div>
       </nav>
       {open && (
@@ -398,4 +396,57 @@ export function Loading({ label = '加载中…' }: { label?: string }) {
 
 export function ErrorBox({ message }: { message: string }) {
   return <div className="rounded-3xl border-2 border-red-300 bg-red-50 px-6 py-4 text-sm text-red-700">{message}</div>
+}
+
+/* ------------------------------------------------------------------ 问闺蜜 */
+
+/** 冷启动问答入口。corner：右下角胶囊；edge：贴右边缘的圆形头像（Flyward 式） */
+export function AskBestie({ variant = 'corner' }: { variant?: 'corner' | 'edge' }) {
+  const [open, setOpen] = useState(false)
+  const navigate = useNavigate()
+  const user = useAuth((s) => s.user)
+  const [category, setCategory] = useState<string | null>(null)
+  const [cityId, setCityId] = useState<number | null>(null)
+  const cities = useQuery({ queryKey: ['cities'], queryFn: () => get<CityInfo[]>('/cities'), enabled: open })
+
+  function go() {
+    localStorage.setItem('guimi_quick', JSON.stringify({ category, city_id: cityId }))
+    navigate(user ? '/onboarding' : '/register')
+  }
+
+  const edge = variant === 'edge'
+  return (
+    <div className={`fixed z-40 flex flex-col gap-3 ${edge ? 'right-3 top-[58%] items-end' : 'bottom-5 right-5 items-end'}`}>
+      {open && (
+        <div className="w-[300px] rounded-xl bg-paper p-5 text-plum shadow-xl shadow-plum/20 ring-1 ring-plum/10">
+          <div className="text-xs font-semibold uppercase tracking-[0.18em] text-terra">问闺蜜</div>
+          <h3 className="mt-1 text-lg font-bold">先告诉我三件事，我就能开推</h3>
+          <div className="mt-4 text-sm font-semibold">喜欢哪类？</div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {CATEGORIES.slice(0, 6).map((c) => (
+              <button key={c} type="button" onClick={() => setCategory(category === c ? null : c)} className={`rounded-full px-3 py-1 text-xs ring-1 transition-colors ${category === c ? 'bg-plum text-cream ring-plum' : 'ring-plum/20 hover:bg-plum/5'}`}>
+                {c}
+              </button>
+            ))}
+          </div>
+          <div className="mt-4 text-sm font-semibold">在哪座城市？</div>
+          <select className="mt-2 w-full rounded-lg border border-plum/20 bg-white px-3 py-2 text-sm outline-none focus:border-plum" value={cityId ?? ''} onChange={(e) => setCityId(e.target.value ? Number(e.target.value) : null)}>
+            <option value="">稍后再定位</option>
+            {(cities.data ?? []).map((c) => (
+              <option key={c.city_id} value={c.city_id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <button type="button" onClick={go} className="btn btn-mint mt-5 w-full py-2.5 text-sm">
+            {user ? '去建立画像，拿推荐 →' : '注册并建立画像 →'}
+          </button>
+          <p className="mt-2 text-center text-xs text-ink/55">已有账号？直接用演示身份进入。</p>
+        </div>
+      )}
+      <button type="button" aria-label="问闺蜜" onClick={() => setOpen(!open)} className={edge ? 'flex h-11 w-11 items-center justify-center rounded-full bg-plum text-lg text-cream shadow-lg shadow-plum/30 ring-2 ring-cream transition-transform hover:scale-105' : 'btn btn-mint px-5 py-2.5 text-sm shadow-lg shadow-terra/30'}>
+        {open ? '×' : edge ? '💬' : '💬 问闺蜜'}
+      </button>
+    </div>
+  )
 }

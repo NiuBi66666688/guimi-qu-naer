@@ -4,9 +4,9 @@ import { useQuery } from '@tanstack/react-query'
 import { get, post } from '@/lib/api'
 import { track } from '@/lib/track'
 import { useAuth } from '@/store/auth'
-import { Accordion, Button, CategoryVisual, ErrorBox, Loading, Reveal, StickerNumber, TicketTag } from '@/components/ui'
+import { Accordion, AskBestie, Button, CategoryVisual, ErrorBox, Loading, Reveal, StickerNumber, TicketTag } from '@/components/ui'
 import { CATEGORIES, CATEGORY_EMOJI } from '@/lib/constants'
-import type { Attraction, CityInfo, HomeStats, SeedAccount, User } from '@/types'
+import type { Attraction, HomeStats, SeedAccount, User } from '@/types'
 
 type ListResponse = { total: number; page: number; size: number; items: Attraction[] }
 type InspireTab = 'hot' | 'rating' | 'type' | 'season'
@@ -36,7 +36,7 @@ const FAQ = [
   { title: '和普通旅游网站的区别？', body: '旅游网站给你“热门榜”，人人相同；这里给每个人的列表都不一样，并且说得出每一条为什么出现在你面前。' },
 ]
 
-export function Home() {
+export function SystemOverview() {
   const navigate = useNavigate()
   const setAuth = useAuth((s) => s.setAuth)
   const stats = useQuery({ queryKey: ['home-stats'], queryFn: () => get<HomeStats>('/home/stats') })
@@ -261,7 +261,7 @@ export function Home() {
         </div>
       </section>
 
-      <BestieBubble />
+      <AskBestie />
     </>
   )
 }
@@ -350,56 +350,6 @@ function InspireCarousel() {
         )}
         <p className="mt-3 text-xs text-ink/55">评分、门票、建议时长与照片来自去哪儿数据集；“热度”按模拟用户的评分数排序。</p>
       </div>
-    </div>
-  )
-}
-
-/* 右下角“问闺蜜”：冷启动问答入口，通向三步画像 */
-function BestieBubble() {
-  const [open, setOpen] = useState(false)
-  const navigate = useNavigate()
-  const user = useAuth((s) => s.user)
-  const [category, setCategory] = useState<string | null>(null)
-  const [cityId, setCityId] = useState<number | null>(null)
-  const cities = useQuery({ queryKey: ['cities'], queryFn: () => get<CityInfo[]>('/cities'), enabled: open })
-
-  function go() {
-    localStorage.setItem('guimi_quick', JSON.stringify({ category, city_id: cityId }))
-    navigate(user ? '/onboarding' : '/register')
-  }
-
-  return (
-    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3">
-      {open && (
-        <div className="w-[300px] rounded-xl bg-paper p-5 text-plum shadow-xl shadow-plum/20 ring-1 ring-plum/10">
-          <div className="text-xs font-semibold uppercase tracking-[0.18em] text-terra">问闺蜜</div>
-          <h3 className="mt-1 text-lg font-bold">先告诉我三件事，我就能开推</h3>
-          <div className="mt-4 text-sm font-semibold">喜欢哪类？</div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {CATEGORIES.slice(0, 6).map((c) => (
-              <button key={c} type="button" onClick={() => setCategory(category === c ? null : c)} className={`rounded-full px-3 py-1 text-xs ring-1 transition-colors ${category === c ? 'bg-plum text-cream ring-plum' : 'ring-plum/20 hover:bg-plum/5'}`}>
-                {CATEGORY_EMOJI[c]} {c}
-              </button>
-            ))}
-          </div>
-          <div className="mt-4 text-sm font-semibold">在哪座城市？</div>
-          <select className="mt-2 w-full rounded-lg border border-plum/20 bg-white px-3 py-2 text-sm outline-none focus:border-plum" value={cityId ?? ''} onChange={(e) => setCityId(e.target.value ? Number(e.target.value) : null)}>
-            <option value="">稍后再定位</option>
-            {(cities.data ?? []).map((c) => (
-              <option key={c.city_id} value={c.city_id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <button type="button" onClick={go} className="btn btn-mint mt-5 w-full py-2.5 text-sm">
-            {user ? '去建立画像，拿推荐 →' : '注册并建立画像 →'}
-          </button>
-          <p className="mt-2 text-center text-xs text-ink/55">已有账号？直接用演示身份进入。</p>
-        </div>
-      )}
-      <button type="button" onClick={() => setOpen(!open)} className="btn btn-mint px-5 py-2.5 text-sm shadow-lg shadow-terra/30">
-        {open ? '收起 ×' : '💬 问闺蜜'}
-      </button>
     </div>
   )
 }
