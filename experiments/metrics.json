@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T12:33:07.487283+00:00",
+  "generated_at": "2026-12-09T12:37:54.902433+00:00",
   "data_mode": "mock",
   "protocol": "leave-one-out：每个用户随机留出 1 条 ≥4 分的评分，NCF 在剩余矩阵上重训",
   "n_users": 409,
@@ -30,11 +30,11 @@
       "coverage@10": 0.8424
     },
     "itemcf": {
-      "hit@5": 0.0147,
-      "hit@10": 0.0538,
-      "precision@10": 0.0054,
-      "mrr": 0.0096,
-      "coverage@10": 1.0
+      "hit@5": 0.3325,
+      "hit@10": 0.4866,
+      "precision@10": 0.0487,
+      "mrr": 0.1976,
+      "coverage@10": 0.9293
     },
     "ncf": {
       "hit@5": 0.2298,
@@ -44,11 +44,11 @@
       "coverage@10": 0.9076
     },
     "hybrid": {
-      "hit@5": 0.2372,
-      "hit@10": 0.4352,
-      "precision@10": 0.0435,
-      "mrr": 0.1365,
-      "coverage@10": 0.8967
+      "hit@5": 0.3227,
+      "hit@10": 0.5232,
+      "precision@10": 0.0523,
+      "mrr": 0.1821,
+      "coverage@10": 0.9185
     }
   },
   "cold_start": {
@@ -76,7 +76,6 @@
     "content": 0.1,
     "type": 0.15,
     "popularity": 0.05,
-    "distance": 0.15,
     "season": 0.05
   }
 }

@@ -28,9 +28,9 @@ ALGORITHMS = ["popular", "itemcf", "content", "ncf", "hybrid"]
 ALGORITHM_LABELS = {"popular": "热门榜", "itemcf": "ItemCF", "content": "基于内容", "ncf": "NCF", "hybrid": "混合重排"}
 TAU_KM = 100.0
 ALPHA_TYPE = 0.6  # 内容匹配里“类型路”的权重，文本路占 1 - ALPHA_TYPE
-# 混合重排权重（方案 v1.2）：NCF 0.45 / ItemCF 0.25 / 内容 0.10 / 类型匹配 0.15 / 热度 0.05；
-# 有位置时再叠加距离（τ = 100 km）与季节，按可用项归一化。
-WEIGHTS = {"ncf": 0.45, "itemcf": 0.25, "content": 0.10, "type": 0.15, "popularity": 0.05, "distance": 0.15, "season": 0.05}
+# 混合重排权重（方案 v1.2）：NCF 0.45 / ItemCF 0.25 / 内容 0.10 / 类型匹配 0.15 / 热度 0.05 / 季节 0.05；
+# 有位置时整体再乘以距离因子 (0.5 + 0.5·exp(-d/100km))。
+WEIGHTS = {"ncf": 0.45, "itemcf": 0.25, "content": 0.10, "type": 0.15, "popularity": 0.05, "season": 0.05}
 
 
 def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
@@ -215,6 +215,18 @@ class Recommender:
         self.Rc_csc = self.Rc.tocsc()
         self.RcT = self.Rc.T.tocsr()
         self.Rc_norms = np.sqrt(np.asarray(self.Rc.multiply(self.Rc).sum(axis=0)).ravel()) + 1e-9
+        self._rebuild_implicit()
+
+    def _rebuild_implicit(self) -> None:
+        """景点 × 景点的“共喜”余弦相似度：基于 4 分及以上的评分，样本少时打折。"""
+        liked = self.R.copy()
+        liked.data = (liked.data >= 4).astype(np.float32)
+        liked = liked.tocsr()
+        Lt = normalize(liked.T.tocsr(), norm="l2", axis=1)
+        S = (Lt @ Lt.T).toarray().astype(np.float32)
+        np.fill_diagonal(S, 0.0)
+        S[S < 0.05] = 0.0
+        self.S_item = S
 
     def apply_rating(self, user_id: int, attraction_id: int, score: float) -> None:
         """用户在前端评分后，立即更新内存里的评分矩阵，让下一次推荐反映新行为。"""
@@ -237,26 +249,26 @@ class Recommender:
         return 0.6 * self.popularity + 0.4 * self.rating_norm
 
     def itemcf_scores(self, user_id: int | None) -> np.ndarray | None:
+        """隐式 ItemCF：喜欢（≥4 分）的景点各自贡献“共喜相似度”，按评分加权求和。"""
         rated = self.rated(user_id)
         if not rated:
             return None
         n = len(self.items)
-        score = np.zeros(n, dtype=np.float32)
-        wsum = np.zeros(n, dtype=np.float32)
+        w = np.zeros(n, dtype=np.float32)
+        liked_any = False
         for j, r in rated:
-            sims = (self.RcT @ self.Rc_csc[:, j]).toarray().ravel()
-            sims = sims / (self.Rc_norms * self.Rc_norms[j])
-            sims[j] = 0.0
-            sims[sims < 0] = 0.0
-            if n > 200:  # 只保留最近的 50 个邻居
-                keep = np.argpartition(-sims, 50)[:50]
-                mask = np.ones(n, dtype=bool)
-                mask[keep] = False
-                sims[mask] = 0.0
-            score += sims * r
-            wsum += np.abs(sims)
-        pred = np.where(wsum > 0, score / wsum, 0.0)
-        return _minmax(pred)
+            if r >= 4:
+                w[j] = min(1.0, 0.5 + (r - 4) * 0.5)  # 4 分 → 0.5，5 分 → 1.0
+                liked_any = True
+        if not liked_any:  # 没有高分：退化为按相对评分（可正可负）加权
+            for j, r in rated:
+                w[j] = (r - 3.0) / 2.0
+        score = (self.S_item @ w).astype(np.float32)
+        score[[j for j, _ in rated]] = 0.0
+        score[score < 0] = 0.0
+        if not score.any():
+            return None
+        return _minmax(score)
 
     def content_vectors(self, user_id: int | None, explicit_categories: list[str] | None = None) -> tuple[np.ndarray, np.ndarray]:
         """返回 (用户类型向量, 用户文本向量)，都已 L2 归一化。"""
@@ -357,11 +369,12 @@ class Recommender:
                 parts["ncf"] = _minmax(N)
             if I is not None:
                 parts["itemcf"] = I
-            if has_location:
-                parts["distance"] = G
             weights = {k: WEIGHTS[k] for k in parts}
             wsum = sum(weights.values())
             total = sum(weights[k] * parts[k] for k in parts) / wsum
+            if has_location:
+                # 距离作为重排因子：1000 公里外的景点最多只剩一半分，附近几乎不衰减
+                total = total * (0.5 + 0.5 * G)
 
         candidate = ~rated_mask
         order = np.argsort(-np.where(candidate, total, -np.inf))

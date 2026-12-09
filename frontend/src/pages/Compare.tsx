@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { get } from '@/lib/api'
 import { useAuth } from '@/store/auth'
-import { ErrorBox, Loading, Pill } from '@/components/ui'
-import type { CompareResponse, MetricsResponse } from '@/types'
+import { ErrorBox, Loading, Pill } from '@/components/ui'import type { CompareResponse, MetricsResponse } from '@/types'
+
+const METHOD_LABEL: Record<string, string> = { popular: '热门榜', content: '基于内容', itemcf: 'ItemCF', ncf: 'NCF', hybrid: '混合重排' }
 
 export function Compare() {
   const user = useAuth((s) => s.user)
@@ -27,7 +28,7 @@ export function Compare() {
                 <th className="py-1 pr-4">方法</th>
                 {Object.keys(metrics.data.metrics?.[metrics.data.methods[0]] ?? {}).map((k) => (
                   <th key={k} className="py-1 pr-4">
-                    {k}
+                    {k.startsWith('hit@') ? `hit@${k.slice(5)}（留出的景点进前 ${k.slice(5)}）` : k.startsWith('coverage@') ? `coverage@${k.slice(9)}（被推荐过的景点占比）` : k}
                   </th>
                 ))}
               </tr>
@@ -35,7 +36,7 @@ export function Compare() {
             <tbody>
               {metrics.data.methods.map((m) => (
                 <tr key={m} className="border-t border-ink/10">
-                  <td className="py-1.5 pr-4 font-medium">{m}</td>
+                  <td className="py-1.5 pr-4 font-medium">{METHOD_LABEL[m] ?? m}</td>
                   {Object.entries(metrics.data.metrics?.[m] ?? {}).map(([k, v]) => (
                     <td key={k} className="py-1.5 pr-4 tabular-nums">
                       {typeof v === 'number' ? v.toFixed(4) : String(v)}
