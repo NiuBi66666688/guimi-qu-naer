@@ -7,6 +7,7 @@ mock 模式用它生成一座可直接演示的小型数据库：15 个城市、
 
 import math
 import random
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 import numpy as np
@@ -366,7 +367,7 @@ def seed_attractions(db) -> list[Attraction]:
     return attractions
 
 
-def _sample_attractions(rng: random.Random, attractions: list[Attraction], prefs: dict[str, float], n: int, radius_km: float, home: tuple[float, float]) -> list[Attraction]:
+def _sample_attractions(rng: random.Random, attractions: list[Attraction], prefs: dict[str, float], n: int, radius_km: float, home: tuple[float, float], taste: dict[str, float] | None = None) -> list[Attraction]:
     def latlng_dist(a: Attraction) -> float:
         dlat = (a.lat - home[0]) * 111.0
         dlng = (a.lng - home[1]) * 111.0 * math.cos(math.radians(home[0]))
@@ -375,6 +376,8 @@ def _sample_attractions(rng: random.Random, attractions: list[Attraction], prefs
     weights = []
     for a in attractions:
         w = prefs.get(a.category, 0.04) * (0.4 + a.popularity)
+        if taste:
+            w *= 1.0 + 6.0 * _tag_match(a, taste)
         if latlng_dist(a) > radius_km:
             w *= 0.12
         weights.append(w)
@@ -390,9 +393,17 @@ def _sample_attractions(rng: random.Random, attractions: list[Attraction], prefs
     return out
 
 
-def _rating_for(rng: random.Random, attraction: Attraction, prefs: dict[str, float], strictness: float) -> float:
+def _tag_match(attraction: Attraction, taste: dict[str, float]) -> float:
+    """用户的“口味标签”与景点标签的重合度，0–1。"""
+    if not taste:
+        return 0.0
+    return min(1.0, sum(taste.get(t, 0.0) for t in (attraction.tags or [])) / 2.5)
+
+
+def _rating_for(rng: random.Random, attraction: Attraction, prefs: dict[str, float], strictness: float, taste: dict[str, float] | None = None) -> float:
     quality = attraction.avg_rating / 5.0
-    match = prefs.get(attraction.category, 0.0) / max(prefs.values()) if prefs else 0.0
+    cat_match = prefs.get(attraction.category, 0.0) / max(prefs.values()) if prefs else 0.0
+    match = 0.5 * cat_match + 0.5 * _tag_match(attraction, taste) if taste else cat_match
     raw = 1.4 + 3.4 * (0.45 * quality + 0.55 * match) + rng.gauss(0, 0.55) + strictness
     return float(round(min(5.0, max(1.0, raw)) * 2) / 2)
 
@@ -402,17 +413,24 @@ def _prefs(categories: list[str]) -> dict[str, float]:
     return {c: float(w) for c, w in zip(categories, weights)}
 
 
-def populate_users(db, attractions: list[Attraction], n_users: int = 400, seed: int = 7) -> list[User]:
+def populate_users(db, attractions: list[Attraction], n_users: int = 400, seed: int = 7, ratings_range: tuple[int, int] = (12, 28)) -> list[User]:
     """角色化模拟用户：偏好分布、活跃度、严格度、出行半径都由角色决定。"""
     rng = random.Random(seed)
     cities = {c.id: c for c in db.query(City).all()}
     city_ids = list(cities)
     users: list[User] = []
     now = datetime.now(timezone.utc)
+    # 口味标签词表：来自景点标签，按出现频率的平方根加权，让常见标签更容易被喜欢
+    tag_counts = Counter(t for a in attractions for t in (a.tags or []))
+    vocab = [t for t, c in tag_counts.items() if c >= 5 and "门票" not in t]
+    vocab_weights = [int(tag_counts[t] ** 0.5 * 100) for t in vocab]
     for i in range(n_users):
         role_name, _, cats, radius, strictness = ROLES[rng.randrange(len(ROLES))]
         city = cities[rng.choice(city_ids)]
         prefs = _prefs(cats)
+        # 每个模拟用户有 3–6 个偏好的“口味标签”（潜变量，不写入数据库，只能从评分行为中学到）
+        k_taste = min(len(vocab), rng.randint(3, 6))
+        taste = {t: round(rng.uniform(0.8, 1.6), 2) for t in rng.sample(vocab, k=k_taste, counts=vocab_weights)}
         user = User(
             username=f"u{i + 1:04d}",
             email=f"u{i + 1:04d}@example.com",
@@ -427,10 +445,10 @@ def populate_users(db, attractions: list[Attraction], n_users: int = 400, seed: 
         db.add(user)
         db.flush()
         db.add(UserPreference(user_id=user.id, categories=cats, travel_style=role_name))
-        n_ratings = rng.randint(12, 28)
-        chosen = _sample_attractions(rng, attractions, prefs, n_ratings, radius, (city.lat, city.lng))
+        n_ratings = rng.randint(*ratings_range)
+        chosen = _sample_attractions(rng, attractions, prefs, n_ratings, radius, (city.lat, city.lng), taste)
         for a in chosen:
-            db.add(Rating(user_id=user.id, attraction_id=a.id, score=_rating_for(rng, a, prefs, strictness), created_at=now - timedelta(days=rng.randint(1, 300)), source="simulated"))
+            db.add(Rating(user_id=user.id, attraction_id=a.id, score=_rating_for(rng, a, prefs, strictness, taste), created_at=now - timedelta(days=rng.randint(1, 300)), source="simulated"))
         users.append(user)
     return users
 

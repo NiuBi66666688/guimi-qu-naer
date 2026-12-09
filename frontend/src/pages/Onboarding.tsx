@@ -7,9 +7,10 @@ import { useAuth } from '@/store/auth'
 import { ErrorBox, Pill } from '@/components/ui'
 import type { CityInfo, User } from '@/types'
 
-const AGE_BANDS = ['under_18', '18_24', '25_34', '35_44', '45_59', '60_plus']
-const AGE_LABEL: Record<string, string> = { under_18: '18 岁以下', '18_24': '18–24', '25_34': '25–34', '35_44': '35–44', '45_59': '45–59', '60_plus': '60 岁以上' }
-const GENDERS = ['', 'female', 'male', 'other']
+// 取值与后端 / 模拟用户保持一致（profile.py 按 “18-24” 这类区间做画像）
+const AGE_BANDS = ['18-24', '25-34', '35-44', '45-54', '55+']
+const AGE_LABEL: Record<string, string> = { '18-24': '18–24', '25-34': '25–34', '35-44': '35–44', '45-54': '45–54', '55+': '55 岁以上' }
+const GENDERS = ['', '女', '男']
 
 export function Onboarding() {
   const navigate = useNavigate()
@@ -17,7 +18,7 @@ export function Onboarding() {
   const [step, setStep] = useState(0)
   const [cats, setCats] = useState<string[]>([])
   const [cityId, setCityId] = useState<number | null>(null)
-  const [ageBand, setAgeBand] = useState('18_24')
+  const [ageBand, setAgeBand] = useState('25-34')
   const [gender, setGender] = useState('')
   const [locNote, setLocNote] = useState('')
   const [error, setError] = useState('')
@@ -120,7 +121,7 @@ export function Onboarding() {
             <div className="mt-3 flex flex-wrap gap-2">
               {GENDERS.map((g) => (
                 <Pill key={g} active={gender === g} onClick={() => setGender(g)}>
-                  {g === '' ? '不填写' : g === 'female' ? '女' : g === 'male' ? '男' : '其他'}
+                  {g === '' ? '不填写' : g}
                 </Pill>
               ))}
             </div>

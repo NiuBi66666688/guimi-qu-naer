@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-09T12:37:54.902433+00:00",
-  "data_mode": "mock",
-  "protocol": "leave-one-out：每个用户随机留出 1 条 ≥4 分的评分，NCF 在剩余矩阵上重训",
-  "n_users": 409,
-  "n_items": 184,
-  "n_ratings": 6284,
+  "generated_at": "2026-12-09T14:24:46.773126+00:00",
+  "data_mode": "real",
+  "protocol": "leave-one-out：每个用户随机留出 1 条 ≥4 分的评分，NCF 在剩余矩阵上重训；hybrid 不带位置，hybrid+loc 以用户常住城市为位置乘以距离因子",
+  "n_users": 1209,
+  "n_items": 6761,
+  "n_ratings": 41119,
   "cold_start_threshold": "剩余评分 ≤ 5 条的用户",
   "cold_start_users": 0,
   "methods": [
@@ -12,43 +12,51 @@
     "content",
     "itemcf",
     "ncf",
-    "hybrid"
+    "hybrid",
+    "hybrid+loc"
   ],
   "metrics": {
     "popular": {
-      "hit@5": 0.0269,
-      "hit@10": 0.066,
-      "precision@10": 0.0066,
-      "mrr": 0.0157,
-      "coverage@10": 0.0761
+      "hit@5": 0.0033,
+      "hit@10": 0.0074,
+      "precision@10": 0.0007,
+      "mrr": 0.0015,
+      "coverage@10": 0.0019
     },
     "content": {
-      "hit@5": 0.2592,
-      "hit@10": 0.4034,
-      "precision@10": 0.0403,
-      "mrr": 0.1437,
-      "coverage@10": 0.8424
+      "hit@5": 0.0091,
+      "hit@10": 0.0157,
+      "precision@10": 0.0016,
+      "mrr": 0.0046,
+      "coverage@10": 0.1766
     },
     "itemcf": {
-      "hit@5": 0.3325,
-      "hit@10": 0.4866,
-      "precision@10": 0.0487,
-      "mrr": 0.1976,
-      "coverage@10": 0.9293
+      "hit@5": 0.0033,
+      "hit@10": 0.0108,
+      "precision@10": 0.0011,
+      "mrr": 0.002,
+      "coverage@10": 0.6453
     },
     "ncf": {
-      "hit@5": 0.2298,
-      "hit@10": 0.3178,
-      "precision@10": 0.0318,
-      "mrr": 0.1225,
-      "coverage@10": 0.9076
+      "hit@5": 0.0017,
+      "hit@10": 0.0033,
+      "precision@10": 0.0003,
+      "mrr": 0.0006,
+      "coverage@10": 0.0018
     },
     "hybrid": {
-      "hit@5": 0.3227,
-      "hit@10": 0.5232,
-      "precision@10": 0.0523,
-      "mrr": 0.1821,
-      "coverage@10": 0.9185
+      "hit@5": 0.0132,
+      "hit@10": 0.0207,
+      "precision@10": 0.0021,
+      "mrr": 0.0067,
+      "coverage@10": 0.2544
+    },
+    "hybrid+loc": {
+      "hit@5": 0.024,
+      "hit@10": 0.0447,
+      "precision@10": 0.0045,
+      "mrr": 0.0143,
+      "coverage@10": 0.6091
     }
   },
   "cold_start": {
@@ -67,15 +75,19 @@
     "hybrid": {
       "hit@5": null,
       "hit@10": null
+    },
+    "hybrid+loc": {
+      "hit@5": null,
+      "hit@10": null
     }
   },
-  "ncf_rmse": 0.6574,
+  "ncf_rmse": 0.7367,
   "weights": {
-    "ncf": 0.45,
-    "itemcf": 0.25,
-    "content": 0.1,
-    "type": 0.15,
-    "popularity": 0.05,
-    "season": 0.05
+    "ncf": 0.1,
+    "itemcf": 0.2,
+    "content": 0.2,
+    "type": 0.2,
+    "popularity": 0.2,
+    "season": 0.1
   }
 }

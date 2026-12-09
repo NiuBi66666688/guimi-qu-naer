@@ -4,7 +4,7 @@ import { useAuth } from '@/store/auth'
 import { ErrorBox, Loading, Pill } from '@/components/ui'
 import type { CompareResponse, MetricsResponse } from '@/types'
 
-const METHOD_LABEL: Record<string, string> = { popular: '热门榜', content: '基于内容', itemcf: 'ItemCF', ncf: 'NCF', hybrid: '混合重排' }
+const METHOD_LABEL: Record<string, string> = { popular: '热门榜', content: '基于内容', itemcf: 'ItemCF', ncf: 'NCF', hybrid: '混合重排', 'hybrid+loc': '混合 + 距离' }
 
 export function Compare() {
   const user = useAuth((s) => s.user)

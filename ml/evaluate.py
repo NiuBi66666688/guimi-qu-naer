@@ -23,7 +23,7 @@ sys.path.insert(0, str(HERE))
 
 import numpy as np  # noqa: E402
 
-METHODS = ["popular", "content", "itemcf", "ncf", "hybrid"]
+METHODS = ["popular", "content", "itemcf", "ncf", "hybrid", "hybrid+loc"]
 
 
 def main() -> int:
@@ -34,7 +34,7 @@ def main() -> int:
     args = parser.parse_args()
 
     from app.core.config import EXPERIMENTS_DIR, settings
-    from app.services.recommender.service import WEIGHTS, _minmax, recommender
+    from app.services.recommender.service import TAU_KM, WEIGHTS, _minmax, recommender
     from train_ncf import fit_ncf
 
     t0 = time.time()
@@ -42,6 +42,23 @@ def main() -> int:
     R = recommender.R.tocsr().astype(np.float32)
     n_users, n_items = R.shape
     rng = np.random.default_rng(args.seed)
+
+    # 用户的常住城市坐标：用于“带位置”的混合重排（线上默认带定位，这里作为对照）
+    from sqlalchemy import select  # noqa: E402
+
+    from app.db import SessionLocal  # noqa: E402
+    from app.models import City, User  # noqa: E402
+
+    with SessionLocal() as db:
+        home = {uid: (lat, lng) for uid, lat, lng in db.execute(select(User.id, City.lat, City.lng).join(City, City.id == User.city_id)).all()}
+    lat_i = np.radians(np.array([it.lat for it in recommender.items], dtype=np.float64))
+    lng_i = np.radians(np.array([it.lng for it in recommender.items], dtype=np.float64))
+
+    def geo_factor(lat: float, lng: float) -> np.ndarray:
+        lat0, lng0 = np.radians(lat), np.radians(lng)
+        a = np.sin((lat_i - lat0) / 2) ** 2 + np.cos(lat_i) * np.cos(lat0) * np.sin((lng_i - lng0) / 2) ** 2
+        d = 6371.0 * 2 * np.arcsin(np.sqrt(a))
+        return np.exp(-d / TAU_KM).astype(np.float32)
 
     # 选评估用户：至少 3 条评分且有一条 >= 4 分；随机留出一条高分
     held: dict[int, tuple[int, float]] = {}
@@ -72,7 +89,7 @@ def main() -> int:
     shown = {m: set() for m in METHODS}
     ncf_sq_err = []
     cold_users = 0
-    cold_hits = {m: {k: 0 for k in args.k} for m in ("popular", "content", "ncf", "hybrid")}
+    cold_hits = {m: {k: 0 for k in args.k} for m in ("popular", "content", "ncf", "hybrid", "hybrid+loc")}
 
     popular = recommender.popular_scores()
     season = recommender.season_scores()
@@ -93,6 +110,10 @@ def main() -> int:
             parts["itemcf"] = I
         w = {k: WEIGHTS[k] for k in parts}
         scores["hybrid"] = sum(w[k] * parts[k] for k in parts) / sum(w.values())
+        if uid in home:
+            scores["hybrid+loc"] = scores["hybrid"] * (0.5 + 0.5 * geo_factor(*home[uid]))
+        else:
+            scores["hybrid+loc"] = scores["hybrid"]
 
         is_cold = row.nnz <= 5
         cold_users += int(is_cold)
@@ -118,7 +139,7 @@ def main() -> int:
     out = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "data_mode": settings.data_mode,
-        "protocol": "leave-one-out：每个用户随机留出 1 条 ≥4 分的评分，NCF 在剩余矩阵上重训",
+        "protocol": "leave-one-out：每个用户随机留出 1 条 ≥4 分的评分，NCF 在剩余矩阵上重训；hybrid 不带位置，hybrid+loc 以用户常住城市为位置乘以距离因子",
         "n_users": n_eval,
         "n_items": int(n_items),
         "n_ratings": int(R.nnz),
@@ -133,9 +154,9 @@ def main() -> int:
     EXPERIMENTS_DIR.mkdir(parents=True, exist_ok=True)
     (EXPERIMENTS_DIR / "metrics.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    print(f"\n{'method':10s}" + "".join(f"{f'hit@{k}':>10s}" for k in args.k) + f"{'mrr':>10s}{'cov':>8s}")
+    print(f"{'method':12s}" + "".join(f"{f'hit@{k}':>10s}" for k in args.k) + f"{'mrr':>10s}{'cov':>8s}")
     for m in METHODS:
-        print(f"{m:10s}" + "".join(f"{metrics[m][f'hit@{k}']:10.3f}" for k in args.k) + f"{metrics[m]['mrr']:10.3f}{metrics[m][f'coverage@{kmax}']:8.3f}")
+        print(f"{m:12s}" + "".join(f"{metrics[m][f'hit@{k}']:10.3f}" for k in args.k) + f"{metrics[m]['mrr']:10.3f}{metrics[m][f'coverage@{kmax}']:8.3f}")
     print(f"ncf rmse on held-out: {out['ncf_rmse']:.4f}；cold-start users: {cold_users}")
     print(f"[done] -> {EXPERIMENTS_DIR / 'metrics.json'} ({time.time() - t0:.1f}s)")
     return 0

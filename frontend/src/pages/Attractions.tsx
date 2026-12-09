@@ -63,7 +63,7 @@ export function Attractions() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {list.data?.items.map((a) => (
                 <Link key={a.attraction_id} to={`/attractions/${a.attraction_id}`} className="card group overflow-hidden shadow-sm transition-transform hover:-translate-y-1">
-                  <CategoryVisual category={a.category} name={a.name} className="h-36 w-full rounded-b-3xl rounded-t-2xl" />
+                  <CategoryVisual category={a.category} name={a.name} imageUrl={a.image_url} className="h-36 w-full rounded-b-3xl rounded-t-2xl" />
                   <div className="p-4">
                     <div className="flex items-center justify-between gap-2 text-xs text-ink/60">
                       <span className="rounded-full bg-mint px-2 py-0.5 font-semibold text-forest">{a.category}</span>

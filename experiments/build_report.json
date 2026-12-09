@@ -1,0 +1,31 @@
+{
+  "generated_at": "2026-12-09T14:21:04.966475+00:00",
+  "csv_rows": 33174,
+  "cleaned_rows": 29232,
+  "pool_attractions": 6761,
+  "cities": 349,
+  "simulated_users": 1200,
+  "ratings": 41119,
+  "coord_sources": {
+    "poi": 1166,
+    "city": 5595
+  },
+  "categories": {
+    "休闲公园": 990,
+    "城市地标": 488,
+    "自然风光": 2622,
+    "历史古迹": 830,
+    "宗教文化": 595,
+    "博物馆与展馆": 521,
+    "红色旅游": 262,
+    "古镇古村": 231,
+    "主题乐园": 153,
+    "民俗体验": 69
+  },
+  "per_city_cap": 20,
+  "sources": {
+    "attractions": "去哪儿景点页采集（课程研究用）",
+    "coordinates": "中文维基百科 / Wikidata（CC BY-SA 4.0 / CC0）",
+    "ratings": "角色化模拟用户生成"
+  }
+}

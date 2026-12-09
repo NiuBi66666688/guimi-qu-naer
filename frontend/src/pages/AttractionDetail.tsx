@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { get, post } from '@/lib/api'
 import { track } from '@/lib/track'
 import { useAuth } from '@/store/auth'
-import { CategoryVisual, ErrorBox, Loading, Stars } from '@/components/ui'
+import { CategoryVisual, ErrorBox, Loading, Stars, TicketTag } from '@/components/ui'
 import type { Attraction, HistoryItem } from '@/types'
 
 type Review = { id: number; score: number; content: string; created_at: string; source: string }
@@ -71,7 +71,7 @@ export function AttractionDetail() {
             <Stars value={d.avg_rating} />
             <span>{d.avg_rating.toFixed(1)}</span>
             <span>· {d.rating_count.toLocaleString()} 条评分</span>
-            {d.ticket_price > 0 ? <span>· 门票 ¥{d.ticket_price}</span> : <span>· 免费开放</span>}
+            <TicketTag price={d.ticket_price} />
           </div>
           <p className="mt-4 leading-relaxed text-ink/80">{d.description}</p>
           <div className="mt-4 flex flex-wrap gap-1.5">
@@ -95,7 +95,7 @@ export function AttractionDetail() {
           </dl>
         </div>
         <div className="space-y-4">
-          <CategoryVisual category={d.category} name={d.name} className="h-48 w-full" />
+          <CategoryVisual category={d.category} name={d.name} imageUrl={d.image_url} className="h-72 w-full md:h-96" />
           <div className="card p-5">
             {token ? (
               <>
@@ -150,7 +150,7 @@ export function AttractionDetail() {
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {(similar.data ?? []).slice(0, 6).map((s) => (
             <Link key={s.attraction_id} to={`/attractions/${s.attraction_id}`} className="card flex items-center gap-3 p-3 shadow-sm hover:bg-mint/30">
-              <CategoryVisual category={s.category} name={s.name} className="h-16 w-16 shrink-0" />
+              <CategoryVisual category={s.category} name={s.name} imageUrl={s.image_url} showName={false} className="h-16 w-16 shrink-0" />
               <div>
                 <div className="font-semibold">{s.name}</div>
                 <div className="text-xs text-ink/60">{s.category} · {s.city}</div>

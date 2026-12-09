@@ -101,7 +101,19 @@ POST /api/auth/register|login|demo-login
 
 ## 数据说明
 
-演示库是为展示系统行为而生成的样例数据，评分来源分为 `real`（注册用户）、`simulated`（模拟用户）、`demo`（演示账号）三类，接口会标注来源。接入真实数据集后把 `DATA_MODE` 改为 `real` 即可，无需改代码。
+系统有两种数据模式，由 `.env` 的 `DATA_MODE` 控制：
+
+| 模式 | 内容 | 怎么生成 |
+| --- | --- | --- |
+| `mock` | 样例库：15 城 184 个虚构景点、409 位用户、6,284 条评分 | 启动后端时自动生成 `data/sample.db` |
+| `real` | 真实景点：去哪儿 349 城 33,174 条景点数据，清洗去重后每城保留信息最完整的前 20 条，共 6,761 个候选；1,200 位模拟用户 41,119 条评分 | 把 CSV 放到 `data/raw/citydata/`，运行 `python pipeline/build_real_db.py --per-city 20 --users 1200` |
+
+真实模式下的数据来源与边界：
+
+- 景点主数据（名称、地址、介绍、评分、门票、开放时间、建议时长与季节、图片）来自去哪儿城市景点数据集，仅用于课程学习与研究，不对外分发。
+- 数据集没有经纬度：能按名称匹配到中文维基百科 / Wikidata 的用真实坐标（CC BY-SA 4.0 / CC0），其余用城市中心点加确定性抖动，`source` 字段标注 `qunar+poi` 或 `qunar+city`，地图上的位置仅供参考。
+- 评分与评论全部为程序生成的模拟数据：模拟用户按 8 类旅行人格和各自的“口味标签”产生偏好，每条评分带 `source=simulated`；9 个演示账号的评分带 `source=demo`。接口 `/api/meta/data-info` 会返回这些说明。
+- 切换模式后重新训练与评估：`python ml/train_ncf.py --epochs 30`、`python ml/evaluate.py --epochs 30`，结果写入 `experiments/metrics.json`，在“算法对比”页展示。
 
 ## 作者
 

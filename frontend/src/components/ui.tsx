@@ -108,13 +108,36 @@ export function Stars({ value, onChange, size = 'text-base' }: { value: number; 
   )
 }
 
-export function CategoryVisual({ category, name, className = '' }: { category: string; name: string; className?: string }) {
+export function CategoryVisual({ category, name, imageUrl, className = '', showName = true }: { category: string; name: string; imageUrl?: string | null; className?: string; showName?: boolean }) {
+  const [broken, setBroken] = useState(false)
+  const src = imageUrl && !broken ? imageUrl : ''
   return (
     <div className={`relative flex items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br ${CATEGORY_GRADIENT[category] ?? 'from-lavender-light to-lavender'} ${className}`}>
-      <span className="text-5xl drop-shadow-sm md:text-6xl">{CATEGORY_EMOJI[category] ?? '🎬'}</span>
-      <span className="absolute bottom-2 left-3 right-3 truncate text-xs font-semibold text-white drop-shadow">{name}</span>
+      {src ? (
+        <img
+          src={src}
+          alt={name}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setBroken(true)}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      ) : (
+        <span className="text-5xl drop-shadow-sm md:text-6xl">{CATEGORY_EMOJI[category] ?? '🎬'}</span>
+      )}
+      {showName && (
+        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 pb-1.5 pt-5 text-xs font-semibold text-white drop-shadow">
+          <span className="block truncate">{name}</span>
+        </span>
+      )}
     </div>
   )
+}
+
+export function TicketTag({ price }: { price: number }) {
+  if (price > 0) return <span>· 门票 ¥{price}</span>
+  if (price === 0) return <span>· 免费开放</span>
+  return <span>· 门票以现场公示为准</span>
 }
 
 /* ------------------------------------------------------------------ 雷达图 */
@@ -360,7 +383,7 @@ export function AttractionCard({ item, favorited, onFavorite, algorithm }: { ite
             </div>
           )}
         </div>
-        <CategoryVisual category={item.category} name={item.name} className="h-40 w-full md:h-full" />
+        <CategoryVisual category={item.category} name={item.name} imageUrl={item.image_url} className="h-40 w-full md:h-full" />
       </div>
     </article>
   )
