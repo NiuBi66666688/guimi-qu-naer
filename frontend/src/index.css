@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@theme {
+  --color-lavender: #c9a8f2;
+  --color-lavender-light: #d9c4f7;
+  --color-forest: #1f7a4a;
+  --color-forest-deep: #2e7d4e;
+  --color-cream: #faf6e8;
+  --color-mint: #cff5c8;
+  --color-grape: #8b5cf6;
+  --color-plum: #6d3fb0;
+  --color-ink: #222222;
+  --font-display: "Archivo Black", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-body: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply font-body text-ink bg-cream antialiased;
+}
+
+/* 深绿区块的等高线纹理 */
+.contour {
+  background-color: var(--color-forest);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.10' stroke-width='1.2'%3E%3Cpath d='M0 30 Q55 10 110 30 T220 30'/%3E%3Cpath d='M0 75 Q55 55 110 75 T220 75'/%3E%3Cpath d='M0 120 Q55 100 110 120 T220 120'/%3E%3Cpath d='M0 165 Q55 145 110 165 T220 165'/%3E%3Cpath d='M0 210 Q55 190 110 210 T220 210'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.btn {
+  @apply inline-flex items-center justify-center rounded-full px-6 py-3 font-semibold transition-transform duration-150 cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed;
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn-mint {
+  @apply bg-mint text-forest;
+}
+.btn-cream {
+  @apply bg-cream text-forest;
+}
+.btn-grape {
+  @apply bg-grape text-white;
+}
+
+.card {
+  @apply bg-cream rounded-3xl;
+}
+.pill {
+  @apply inline-flex items-center rounded-full border-2 border-forest/30 px-4 py-1.5 text-sm font-medium cursor-pointer transition-colors;
+}
+.pill-active {
+  @apply bg-mint border-forest text-forest;
+}
+
+.sticker {
+  @apply relative inline-block;
+}
+.sticker::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, rgba(207, 245, 200, 0.55), rgba(207, 245, 200, 0));
+  z-index: -1;
+}

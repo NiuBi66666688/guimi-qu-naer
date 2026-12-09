@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+uv.lock
+
+# Node
+node_modules/
+frontend/dist/
+frontend/dev.log
+*.local
+
+# 环境变量与密钥
+.env
+.env.*
+!.env.example
+
+# 数据与模型（样例库可重建；真实数据与模型按需单独提交）
+data/raw/
+data/processed/
+data/*.db
+models/*.pt
+models/*.pkl
+experiments/*.csv
+experiments/cache/
+
+# 日志与临时文件
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
