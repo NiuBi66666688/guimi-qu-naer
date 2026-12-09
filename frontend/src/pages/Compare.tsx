@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { get } from '@/lib/api'
 import { useAuth } from '@/store/auth'
-import { ErrorBox, Loading, Pill } from '@/components/ui'import type { CompareResponse, MetricsResponse } from '@/types'
+import { ErrorBox, Loading, Pill } from '@/components/ui'
+import type { CompareResponse, MetricsResponse } from '@/types'
 
 const METHOD_LABEL: Record<string, string> = { popular: '热门榜', content: '基于内容', itemcf: 'ItemCF', ncf: 'NCF', hybrid: '混合重排' }
 
