@@ -1,17 +1,31 @@
 @import "tailwindcss";
 
+/*
+  设计令牌（Banff & Lake Louise 取色）
+  旧令牌名保留，避免改动全部页面：lavender=深梅紫、forest=陶土橘、mint=陶土浅底、grape=深陶土。
+  新页面直接使用语义名：plum / terra / moss / paper。
+*/
 @theme {
-  --color-lavender: #c9a8f2;
-  --color-lavender-light: #d9c4f7;
-  --color-forest: #1f7a4a;
-  --color-forest-deep: #2e7d4e;
-  --color-cream: #faf6e8;
-  --color-mint: #cff5c8;
-  --color-grape: #8b5cf6;
-  --color-plum: #6d3fb0;
-  --color-ink: #222222;
+  --color-cream: #f7f5eb; /* 页面底色（Banff 奶白） */
+  --color-paper: #fffdf8; /* 卡片底色 */
+  --color-ink: #262626; /* 正文 */
+  --color-plum: #43273b; /* 主色：导航、深色区块、页脚 */
+  --color-plum-soft: #f3edf4; /* 梅紫浅阶 */
+  --color-terra: #b25340; /* 强调色：按钮、悬停、链接 */
+  --color-terra-deep: #8f3e2f; /* 强调色悬停 */
+  --color-terra-soft: #f6e7e1; /* 强调色浅底：标签、理由框 */
+  --color-moss: #5e7b5a; /* 仅用于“个性化”绿标 */
+
+  --color-lavender: #43273b;
+  --color-lavender-light: #fffcf5;
+  --color-forest: #b25340;
+  --color-forest-deep: #8f3e2f;
+  --color-mint: #f6e7e1;
+  --color-grape: #8f3e2f;
+
   --font-display: "Archivo Black", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-body: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-serif: "Georgia", "Times New Roman", "Songti SC", "Noto Serif SC", serif;
 }
 
 html {
@@ -22,36 +36,38 @@ body {
   @apply font-body text-ink bg-cream antialiased;
 }
 
-/* 深绿区块的等高线纹理 */
+/* 深色区块（梅紫）的等高线纹理 */
 .contour {
-  background-color: var(--color-forest);
+  background-color: var(--color-plum);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.10' stroke-width='1.2'%3E%3Cpath d='M0 30 Q55 10 110 30 T220 30'/%3E%3Cpath d='M0 75 Q55 55 110 75 T220 75'/%3E%3Cpath d='M0 120 Q55 100 110 120 T220 120'/%3E%3Cpath d='M0 165 Q55 145 110 165 T220 165'/%3E%3Cpath d='M0 210 Q55 190 110 210 T220 210'/%3E%3C/g%3E%3C/svg%3E");
 }
 
+/* 胶囊按钮（Flyward 圆角 1600px） */
 .btn {
-  @apply inline-flex items-center justify-center rounded-full px-6 py-3 font-semibold transition-transform duration-150 cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed;
+  @apply inline-flex items-center justify-center rounded-full px-6 py-3 font-semibold transition-all duration-150 cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed;
 }
 .btn:active {
   transform: scale(0.97);
 }
 .btn-mint {
-  @apply bg-mint text-forest;
+  @apply bg-terra text-paper hover:bg-terra-deep;
 }
 .btn-cream {
-  @apply bg-cream text-forest;
+  @apply bg-paper text-plum ring-1 ring-plum/15 hover:bg-white;
 }
 .btn-grape {
-  @apply bg-grape text-white;
+  @apply bg-plum text-paper hover:bg-ink;
 }
 
+/* 卡片：Banff 近乎直角，给中文略加圆角 */
 .card {
-  @apply bg-cream rounded-3xl;
+  @apply bg-paper rounded-xl ring-1 ring-plum/8;
 }
 .pill {
-  @apply inline-flex items-center rounded-full border-2 border-forest/30 px-4 py-1.5 text-sm font-medium cursor-pointer transition-colors;
+  @apply inline-flex items-center rounded-full border border-plum/20 px-4 py-1.5 text-sm font-medium text-plum/80 cursor-pointer transition-colors hover:border-plum/50 hover:text-plum;
 }
 .pill-active {
-  @apply bg-mint border-forest text-forest;
+  @apply bg-plum border-plum text-paper;
 }
 
 .sticker {
@@ -62,6 +78,57 @@ body {
   position: absolute;
   inset: -6px;
   border-radius: 999px;
-  background: radial-gradient(closest-side, rgba(207, 245, 200, 0.55), rgba(207, 245, 200, 0));
+  background: radial-gradient(closest-side, rgba(178, 83, 64, 0.16), rgba(178, 83, 64, 0));
   z-index: -1;
+}
+
+/* Banff “Get Inspired” 标签页：下划线式 */
+.tab-underline {
+  @apply relative pb-2 text-sm font-semibold text-plum/60 transition-colors hover:text-plum cursor-pointer;
+}
+.tab-underline-active {
+  @apply text-plum;
+}
+.tab-underline-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--color-terra);
+}
+
+/* 横向卡片轨道：露出下一张 */
+.track {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.track::-webkit-scrollbar {
+  display: none;
+}
+.track > * {
+  scroll-snap-align: start;
+}
+
+/* 中文标题字距（视觉方向 3.1）；展示体没有中文字形，加粗让中文回退字体也有标题感 */
+.font-display {
+  letter-spacing: 0.02em;
+  font-weight: 700;
+}
+
+/* 跑马灯 */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee {
+  animation: marquee 40s linear infinite;
+}
+.marquee:hover {
+  animation-play-state: paused;
 }

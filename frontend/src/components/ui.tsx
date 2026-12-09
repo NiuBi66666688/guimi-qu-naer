@@ -35,13 +35,13 @@ export function Pill({ active, onClick, children }: { active?: boolean; onClick?
 
 export function Tabs<T extends string>({ tabs, value, onChange, dark }: { tabs: { key: T; label: string }[]; value: T; onChange: (k: T) => void; dark?: boolean }) {
   return (
-    <div className={`inline-flex flex-wrap gap-1 rounded-full p-1 ${dark ? 'bg-forest-deep/60' : 'bg-lavender-light/60'}`}>
+    <div className={`inline-flex flex-wrap gap-1 rounded-full p-1 ${dark ? 'bg-black/25' : 'bg-plum/5 ring-1 ring-plum/10'}`}>
       {tabs.map((t) => (
         <button
           key={t.key}
           type="button"
           onClick={() => onChange(t.key)}
-          className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${value === t.key ? 'bg-mint text-forest' : dark ? 'text-cream/80 hover:text-cream' : 'text-plum/80 hover:text-plum'}`}
+          className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${value === t.key ? 'bg-paper text-plum shadow-sm' : dark ? 'text-cream/80 hover:text-cream' : 'text-plum/70 hover:text-plum'}`}
         >
           {t.label}
         </button>
@@ -82,8 +82,8 @@ export function StickerNumber({ value, label, suffix = '' }: { value: number; la
     return () => cancelAnimationFrame(raf)
   }, [value])
   return (
-    <div className="card sticker -rotate-2 px-6 py-5 shadow-md">
-      <div className="font-display text-3xl text-forest md:text-4xl">
+    <div className="card px-6 py-5">
+      <div className="font-display text-3xl text-terra tabular-nums md:text-4xl">
         {shown.toLocaleString()}
         {suffix}
       </div>
@@ -108,11 +108,11 @@ export function Stars({ value, onChange, size = 'text-base' }: { value: number; 
   )
 }
 
-export function CategoryVisual({ category, name, imageUrl, className = '', showName = true }: { category: string; name: string; imageUrl?: string | null; className?: string; showName?: boolean }) {
+export function CategoryVisual({ category, name, imageUrl, className = '', showName = true, zoomOnHover = false }: { category: string; name: string; imageUrl?: string | null; className?: string; showName?: boolean; zoomOnHover?: boolean }) {
   const [broken, setBroken] = useState(false)
   const src = imageUrl && !broken ? imageUrl : ''
   return (
-    <div className={`relative flex items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br ${CATEGORY_GRADIENT[category] ?? 'from-lavender-light to-lavender'} ${className}`}>
+    <div className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-br ${CATEGORY_GRADIENT[category] ?? 'from-plum-soft to-plum'} ${className}`}>
       {src ? (
         <img
           src={src}
@@ -120,7 +120,7 @@ export function CategoryVisual({ category, name, imageUrl, className = '', showN
           loading="lazy"
           referrerPolicy="no-referrer"
           onError={() => setBroken(true)}
-          className="absolute inset-0 h-full w-full object-cover"
+          className={`absolute inset-0 h-full w-full object-cover ${zoomOnHover ? 'transition-transform duration-500 group-hover/card:scale-105' : ''}`}
         />
       ) : (
         <span className="text-5xl drop-shadow-sm md:text-6xl">{CATEGORY_EMOJI[category] ?? '🎬'}</span>
@@ -156,13 +156,13 @@ export function Radar({ values, labels, dark, size = 260 }: { values: Record<str
   return (
     <svg viewBox={`0 0 ${size} ${size}`} className="max-w-full" role="img" aria-label="偏好雷达图">
       {[0.33, 0.66, 1].map((k) => (
-        <polygon key={k} points={labels.map((_, i) => point(i, k).join(',')).join(' ')} fill="none" stroke={dark ? 'rgba(250,246,232,0.25)' : 'rgba(31,122,74,0.2)'} />
+        <polygon key={k} points={labels.map((_, i) => point(i, k).join(',')).join(' ')} fill="none" stroke={dark ? 'rgba(247,245,235,0.25)' : 'rgba(67,39,59,0.18)'} />
       ))}
       {labels.map((_, i) => {
         const [x, y] = point(i, 1)
-        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke={dark ? 'rgba(250,246,232,0.25)' : 'rgba(31,122,74,0.2)'} />
+        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke={dark ? 'rgba(247,245,235,0.25)' : 'rgba(67,39,59,0.18)'} />
       })}
-      <polygon points={poly} fill={dark ? 'rgba(207,245,200,0.35)' : 'rgba(201,168,242,0.45)'} stroke={dark ? '#cff5c8' : '#8b5cf6'} strokeWidth={2} />
+      <polygon points={poly} fill={dark ? 'rgba(246,231,225,0.3)' : 'rgba(178,83,64,0.22)'} stroke={dark ? '#f6e7e1' : '#b25340'} strokeWidth={2} />
       {labels.map((l, i) => {
         const [x, y] = point(i, 1.17)
         return (
@@ -191,23 +191,23 @@ export function PillNav() {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
   return (
-    <div className="fixed inset-x-0 top-3 z-50 flex justify-center px-3">
-      <nav className="flex w-full max-w-5xl items-center gap-2 rounded-full bg-lavender px-4 py-2 shadow-lg shadow-plum/10">
-        <Link to="/" className="font-display text-sm text-plum md:text-base">
+    <div className="fixed inset-x-0 top-0 z-50 border-b border-plum/10 bg-cream/90 backdrop-blur">
+      <nav className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 md:px-6">
+        <Link to="/" className="font-display text-base tracking-wide text-plum">
           闺蜜，您去哪啊？
         </Link>
-        <div className="ml-3 hidden items-center gap-1 md:flex">
+        <div className="ml-4 hidden items-center gap-1 md:flex">
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => `rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${isActive ? 'bg-mint text-forest' : 'text-plum/80 hover:text-plum'}`}>
+            <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => `rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${isActive ? 'bg-plum text-cream' : 'text-plum/75 hover:text-plum'}`}>
               {n.label}
             </NavLink>
           ))}
         </div>
         <div className="ml-auto flex items-center gap-2">
-          {dataMode === 'mock' && <span className="hidden rounded-full bg-cream px-2.5 py-1 text-xs font-semibold text-plum sm:inline">演示数据</span>}
+          {dataMode === 'mock' && <span className="hidden rounded-full bg-terra-soft px-2.5 py-1 text-xs font-semibold text-terra sm:inline">演示数据</span>}
           {user ? (
             <>
-              <Link to="/me" className="hidden rounded-full bg-cream px-3 py-1.5 text-sm font-semibold text-forest sm:inline">
+              <Link to="/me" className="hidden rounded-full px-3 py-1.5 text-sm font-semibold text-plum ring-1 ring-plum/15 sm:inline">
                 {user.is_seed ? user.seed_role : user.nickname}
               </Link>
               <button
@@ -223,23 +223,26 @@ export function PillNav() {
             </>
           ) : (
             <>
-              <Link to="/login" className="rounded-full bg-cream px-3 py-1.5 text-sm font-semibold text-forest">
+              <Link to="/login" className="rounded-full px-3 py-1.5 text-sm font-semibold text-plum">
                 登录
               </Link>
-              <Link to="/register" className="hidden rounded-full bg-grape px-3 py-1.5 text-sm font-semibold text-white sm:inline">
+              <Link to="/register" className="hidden rounded-full bg-plum px-3 py-1.5 text-sm font-semibold text-cream sm:inline">
                 注册
               </Link>
             </>
           )}
-          <button type="button" aria-label="菜单" onClick={() => setOpen(!open)} className="rounded-full bg-cream px-3 py-1.5 text-sm font-bold text-forest md:hidden">
+          <Link to="/recommend" className="hidden rounded-full bg-terra px-4 py-1.5 text-sm font-semibold text-paper hover:bg-terra-deep md:inline">
+            开始推荐 →
+          </Link>
+          <button type="button" aria-label="菜单" onClick={() => setOpen(!open)} className="rounded-full px-2.5 py-1 text-lg font-bold text-plum md:hidden">
             ☰
           </button>
         </div>
       </nav>
       {open && (
-        <div className="absolute top-16 w-[calc(100%-1.5rem)] max-w-5xl rounded-3xl bg-cream p-4 shadow-xl md:hidden">
+        <div className="border-t border-plum/10 bg-cream p-4 md:hidden">
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === '/'} onClick={() => setOpen(false)} className="block rounded-xl px-4 py-3 font-semibold text-forest">
+            <NavLink key={n.to} to={n.to} end={n.to === '/'} onClick={() => setOpen(false)} className="block rounded-xl px-4 py-3 font-semibold text-plum">
               {n.label}
             </NavLink>
           ))}
@@ -254,13 +257,13 @@ export function Footer() {
     <footer className="contour relative overflow-hidden pt-16 text-cream">
       <div className="mx-auto grid max-w-6xl gap-10 px-6 pb-10 md:grid-cols-4">
         <div>
-          <div className="font-display text-xl text-lavender-light">闺蜜，您去哪啊？</div>
+          <div className="font-display text-xl text-paper">闺蜜，您去哪啊？</div>
           <p className="mt-3 text-sm text-cream/75">基于内容、ItemCF 与 NCF 的个性化旅游景点推荐系统。课程设计作品，非商用。</p>
         </div>
         <FooterCol title="页面" items={[['首页', '/'], ['推荐', '/recommend'], ['景点库', '/attractions'], ['我的画像', '/me'], ['算法对比', '/lab/compare']]} />
         <FooterCol title="算法与数据" items={ALGORITHMS.filter((a) => a.key !== 'popular').map((a) => [a.label, '/lab/compare'] as [string, string]).concat([['数据来源与边界', '/about']])} />
         <div>
-          <div className="font-display text-sm text-lavender-light">联系</div>
+          <div className="font-display text-sm text-paper">联系</div>
           <ul className="mt-3 space-y-2 text-sm text-cream/85">
             <li>
               <a className="underline-offset-4 hover:underline" href={AUTHOR.github} target="_blank" rel="noreferrer">
@@ -278,7 +281,7 @@ export function Footer() {
       <ArcText text="BESTIE, WHERE TO?" />
       <div className="flex items-center justify-between px-6 pb-6 text-xs text-cream/70">
         <span>课程设计作品・非商用・2026</span>
-        <button type="button" className="rounded-full bg-mint px-4 py-2 font-semibold text-forest" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+        <button type="button" className="rounded-full bg-paper px-4 py-2 font-semibold text-plum" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
           回到顶部 ↑
         </button>
       </div>
@@ -289,7 +292,7 @@ export function Footer() {
 function FooterCol({ title, items }: { title: string; items: [string, string][] }) {
   return (
     <div>
-      <div className="font-display text-sm text-lavender-light">{title}</div>
+      <div className="font-display text-sm text-paper">{title}</div>
       <ul className="mt-3 space-y-2 text-sm text-cream/85">
         {items.map(([label, to]) => (
           <li key={label + to}>
@@ -310,7 +313,7 @@ function ArcText({ text }: { text: string }) {
       <defs>
         <path id={id} d="M 60 220 Q 600 -40 1140 220" fill="none" />
       </defs>
-      <text className="font-display" fill="#d9c4f7" fontSize="92" letterSpacing="4">
+      <text className="font-serif" fill="rgba(247,245,235,0.22)" fontSize="92" letterSpacing="10">
         <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">
           {text}
         </textPath>
@@ -334,7 +337,7 @@ export function AttractionCard({ item, favorited, onFavorite, algorithm }: { ite
     ['季节', s?.season],
   ]
   return (
-    <article className="card overflow-hidden shadow-sm transition-transform hover:-translate-y-0.5">
+    <article className="card group/card overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-md hover:shadow-plum/10">
       <div className="grid gap-4 p-4 md:grid-cols-[1fr_220px] md:gap-5 md:p-5">
         <div className="flex flex-col">
           <div className="flex flex-wrap items-center gap-2">
@@ -383,7 +386,7 @@ export function AttractionCard({ item, favorited, onFavorite, algorithm }: { ite
             </div>
           )}
         </div>
-        <CategoryVisual category={item.category} name={item.name} imageUrl={item.image_url} className="h-40 w-full md:h-full" />
+        <CategoryVisual category={item.category} name={item.name} imageUrl={item.image_url} className="h-40 w-full md:h-full" zoomOnHover />
       </div>
     </article>
   )
