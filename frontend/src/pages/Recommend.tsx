@@ -122,14 +122,14 @@ export function Recommend() {
         )}
       </div>
 
-      <div className="mt-10 rounded-3xl bg-lavender p-6">
-        <h2 className="font-display text-xl text-plum">觉得推得不准？</h2>
-        <p className="mt-2 text-sm text-ink/75">给几个景点打分，画像和推荐会立刻变化；也可以到对比页看同一身份下五种算法的差别。</p>
+      <div className="mt-10 rounded-2xl bg-plum p-6 text-paper">
+        <h2 className="font-display text-xl">觉得推得不准？</h2>
+        <p className="mt-2 text-sm text-paper/75">给几个景点打分，画像和推荐会立刻变化；也可以到对比页看同一身份下五种算法的差别。</p>
         <div className="mt-4 flex gap-3">
           <button type="button" className="btn btn-cream !py-2" onClick={() => navigate('/attractions')}>
             去景点库打分
           </button>
-          <button type="button" className="btn btn-grape !py-2" onClick={() => navigate('/lab/compare')}>
+          <button type="button" className="btn btn-mint !py-2" onClick={() => navigate('/lab/compare')}>
             看算法对比
           </button>
         </div>
