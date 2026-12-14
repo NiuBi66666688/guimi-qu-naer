@@ -16,9 +16,10 @@ import { Profile } from '@/pages/Profile'
 import { Compare } from '@/pages/Compare'
 import { About } from '@/pages/About'
 
-/** Lenis 平滑滚动（Flyward 同款） */
+/** Lenis 平滑滚动（Flyward 同款）；系统偏好“减少动态效果”时不启用 */
 function SmoothScroll() {
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const lenis = new Lenis({ lerp: 0.09 })
     let raf = 0
     const loop = (t: number) => {

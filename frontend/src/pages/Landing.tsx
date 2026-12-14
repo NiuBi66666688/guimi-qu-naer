@@ -166,9 +166,17 @@ function CityMap({ className = '', stroke = 'rgba(247,245,235,0.55)' }: { classN
   }))
   return (
     <svg viewBox="0 0 1000 700" className={className} aria-hidden>
-      <g fill="none" stroke={stroke} strokeWidth="1.4">
+      <g stroke={stroke} strokeOpacity="0.16" strokeWidth="0.8">
+        {[2, 4, 6, 8].map((i) => (
+          <line key={`v${i}`} x1={i * 100} y1="0" x2={i * 100} y2="700" />
+        ))}
+        {[1, 2, 3, 4, 5, 6].map((i) => (
+          <line key={`h${i}`} x1="0" y1={i * 100} x2="1000" y2={i * 100} />
+        ))}
+      </g>
+      <g fill="none" stroke={stroke} strokeWidth="1.3">
         {pts.map((p, i) => (
-          <circle key={i} cx={p.x} cy={p.y} r={1.6 + Math.min(3, p.heat * 3)} />
+          <circle key={i} cx={p.x} cy={p.y} r={2.6 + Math.min(4.4, p.heat * 4.4)} />
         ))}
       </g>
     </svg>
@@ -221,12 +229,12 @@ function DarkBand() {
 /* ------------------------------------------------------------------ 六步：编号照片卡 + 手绘连线 */
 
 const STEPS = [
-  { n: '1', t: '画像', d: '评分、收藏、年龄段和常住城市，汇成十维偏好向量。', f: 'pref = 0.6·显式偏好 + 0.4·历史评分', img: 'https://img1.qunarzz.com/travel/d4/1611/17/a44565d15f4977b5.jpg_480x360x95_35048e9b.jpg', name: '九寨沟风景区', cat: '自然风光', pos: 'md:col-span-5 md:col-start-8' },
-  { n: '2', t: '召回', d: '从 6,761 个景点里先取候选：同类型、相似用户喜欢过、文本相近。', f: '类型偏好 ∪ ItemCF 邻居 ∪ TF-IDF 近邻', img: 'https://img1.qunarzz.com/travel/d9/1610/ae/a638ae1167b652b5.jpg_480x360x95_08f778ec.jpg', name: '秦始皇帝陵博物院', cat: '博物馆与展馆', pos: 'md:col-span-4 md:col-start-2 md:mt-24' },
-  { n: '3', t: '打分', d: '七路信号归一化后加权；权重是用留一法在真实评分上比出来的。', f: '0.10·NCF + 0.20·ItemCF + 0.20·内容 + 0.20·类型 + 0.20·热度 + 0.10·季节', img: 'https://tr-osdcp.qunarzz.com/tr-osd-tr-space/img/04cae8d4a8f30246fd9e6a8d34135485.jpg_480x360x95_cee2b10f.jpg', name: '丽江古城', cat: '古镇古村', pos: 'md:col-span-5 md:col-start-7 md:-mt-10' },
-  { n: '4', t: '重排', d: '乘上距离因子，再限制同一类型扎堆；每条都能追溯到分数。', f: '距离因子 = 0.5 + 0.5·e^(−d / 100 km)', img: 'https://img1.qunarzz.com/travel/d1/1510/cc/66808f35a17b8ff7.jpg_480x360x95_01eaf81c.jpg', name: '泰山风景区', cat: '自然风光', pos: 'md:col-span-4 md:col-start-1 md:-mt-6' },
-  { n: '5', t: '解释', d: '每条推荐附一句理由和七项打分：是“你喜欢这个类型”，还是“相似的人也喜欢”。', f: 'reason_source ∈ {类型, 文本, 协同, 热门, 季节}', img: 'https://img1.qunarzz.com/travel/d2/1712/be/6742be0b91cad2b5.jpg_480x360x95_715b0d28.jpg', name: '上海迪士尼度假区', cat: '主题乐园', pos: 'md:col-span-5 md:col-start-6 md:mt-16' },
-  { n: '6', t: '反馈', d: '你打的每一分都写回画像，下一次推荐立刻不同。', f: 'pref ← pref + α·(评分 − 均值)', img: 'https://img1.qunarzz.com/travel/poi/1409/16/7efc7cd8b2287e5cffffffffc8d65eac.jpg_480x360x95_0d80c094.jpg', name: '稻城三神山', cat: '城市地标', pos: 'md:col-span-4 md:col-start-9 md:-mt-8' },
+  { n: '1', t: '画像', d: '评分、收藏、年龄段和常住城市，汇成十维偏好向量。', f: 'pref = 0.6·显式偏好 + 0.4·历史评分', img: 'https://img1.qunarzz.com/travel/d4/1611/17/a44565d15f4977b5.jpg_480x360x95_35048e9b.jpg', name: '九寨沟风景区', cat: '自然风光' },
+  { n: '2', t: '召回', d: '从 6,761 个景点里先取候选：同类型、相似用户喜欢过、文本相近。', f: '类型偏好 ∪ ItemCF 邻居 ∪ TF-IDF 近邻', img: 'https://img1.qunarzz.com/travel/d9/1610/ae/a638ae1167b652b5.jpg_480x360x95_08f778ec.jpg', name: '秦始皇帝陵博物院', cat: '博物馆与展馆' },
+  { n: '3', t: '打分', d: '七路信号归一化后加权；权重是用留一法在真实评分上比出来的。', f: '0.10·NCF + 0.20·ItemCF + 0.20·内容 + 0.20·类型 + 0.20·热度 + 0.10·季节', img: 'https://tr-osdcp.qunarzz.com/tr-osd-tr-space/img/04cae8d4a8f30246fd9e6a8d34135485.jpg_480x360x95_cee2b10f.jpg', name: '丽江古城', cat: '古镇古村' },
+  { n: '4', t: '重排', d: '乘上距离因子，再限制同一类型扎堆；每条都能追溯到分数。', f: '距离因子 = 0.5 + 0.5·e^(−d / 100 km)', img: 'https://img1.qunarzz.com/travel/d1/1510/cc/66808f35a17b8ff7.jpg_480x360x95_01eaf81c.jpg', name: '泰山风景区', cat: '自然风光' },
+  { n: '5', t: '解释', d: '每条推荐附一句理由和七项打分：是“你喜欢这个类型”，还是“相似的人也喜欢”。', f: 'reason_source ∈ {类型, 文本, 协同, 热门, 季节}', img: 'https://img1.qunarzz.com/travel/d2/1712/be/6742be0b91cad2b5.jpg_480x360x95_715b0d28.jpg', name: '上海迪士尼度假区', cat: '主题乐园' },
+  { n: '6', t: '反馈', d: '你打的每一分都写回画像，下一次推荐立刻不同。', f: 'pref ← pref + α·(评分 − 均值)', img: 'https://img1.qunarzz.com/travel/poi/1409/16/7efc7cd8b2287e5cffffffffc8d65eac.jpg_480x360x95_0d80c094.jpg', name: '稻城三神山', cat: '城市地标' },
 ]
 
 function HowItWorks() {
@@ -235,7 +243,7 @@ function HowItWorks() {
   const pathLength = useTransform(scrollYProgress, [0, 1], [0, 1])
   return (
     <section ref={ref} id="how" data-idx="03" className="relative overflow-hidden bg-cream py-20 md:py-28">
-      <div className="pointer-events-none absolute inset-0 opacity-[0.35]">
+      <div className="pointer-events-none absolute inset-0 opacity-[0.13]">
         <CityMap className="h-full w-full object-cover" stroke="rgba(67,39,59,0.5)" />
       </div>
       <div className="relative mx-auto max-w-6xl px-6">
@@ -244,20 +252,14 @@ function HowItWorks() {
           <h2 className="mt-3 font-display text-3xl text-plum md:text-5xl">我们如何支持<br />每一次选择</h2>
         </motion.div>
         <div className="relative mt-12">
-          <svg aria-hidden viewBox="0 0 1200 1400" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 hidden h-full w-full md:block">
-            <motion.path
-              d="M 900 120 C 700 260, 420 300, 300 420 S 820 560, 980 640 S 300 760, 160 860 S 700 980, 760 1080 S 1100 1200, 1040 1320"
-              fill="none"
-              stroke="rgba(67,39,59,0.35)"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeDasharray="6 7"
-              style={{ pathLength }}
-            />
-          </svg>
-          <div className="grid gap-10 md:grid-cols-12">
+          <motion.span
+            aria-hidden
+            style={{ scaleY: pathLength }}
+            className="pointer-events-none absolute left-1/2 top-0 hidden h-full w-px origin-top border-l border-dashed border-plum/30 md:block"
+          />
+          <div className="grid items-start gap-10 md:grid-cols-2 md:gap-x-24 md:gap-y-12">
             {STEPS.map((s, i) => (
-              <motion.div key={s.n} initial={{ opacity: 0, y: 36 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-60px' }} transition={{ duration: 0.7, delay: 0.08 }} className={`relative ${s.pos}`}>
+              <motion.div key={s.n} initial={{ opacity: 0, y: 36 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-60px' }} transition={{ duration: 0.7, delay: 0.05 }} className={`relative ${i % 2 === 1 ? 'md:mt-24' : ''}`}>
                 <div className="relative">
                   <CategoryVisual category={s.cat} name={s.name} imageUrl={s.img} showName={false} zoomOnHover className="h-56 w-full rounded-sm md:h-64" />
                   <span className="absolute -right-3 -top-3 flex h-9 w-9 items-center justify-center rounded-full bg-plum font-serif text-sm text-paper">{s.n}</span>

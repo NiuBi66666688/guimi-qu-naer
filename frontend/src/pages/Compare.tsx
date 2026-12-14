@@ -29,7 +29,7 @@ export function Compare() {
                 <th className="py-1 pr-4">方法</th>
                 {Object.keys(metrics.data.metrics?.[metrics.data.methods[0]] ?? {}).map((k) => (
                   <th key={k} className="py-1 pr-4">
-                    {k.startsWith('hit@') ? `hit@${k.slice(5)}（留出的景点进前 ${k.slice(5)}）` : k.startsWith('coverage@') ? `coverage@${k.slice(9)}（被推荐过的景点占比）` : k}
+                    {k.startsWith('hit@') ? `hit@${k.slice(4)}（留出的景点进前 ${k.slice(4)}）` : k.startsWith('coverage@') ? `coverage@${k.slice(9)}（被推荐过的景点占比）` : k}
                   </th>
                 ))}
               </tr>
@@ -63,12 +63,16 @@ export function Compare() {
               <ol className="mt-3 flex-1 space-y-2">
                 {col.items.map((it, idx) => (
                   <li key={it.attraction_id} className="rounded-2xl bg-mint/30 p-3">
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2">
                       <span className="font-semibold">
                         {idx + 1}. {it.name}
                       </span>
-                      {!popularIds.has(it.attraction_id) && col.algorithm !== 'popular' && <Pill active>个性化</Pill>}
                     </div>
+                    {!popularIds.has(it.attraction_id) && col.algorithm !== 'popular' && (
+                      <div className="mt-1">
+                        <Pill active>个性化</Pill>
+                      </div>
+                    )}
                     <div className="mt-1 text-xs text-ink/60">
                       {it.category} · {it.city}
                       {it.distance_km != null && ` · ${it.distance_km} 公里`}

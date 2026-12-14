@@ -50,20 +50,28 @@ export function Profile() {
             ))}
           </div>
           <div className="card p-5">
-            <h2 className="font-semibold">偏好向量（每类权重）</h2>
+            <h2 className="font-semibold">偏好向量（相对强度）</h2>
+            <p className="mt-1 text-xs text-ink/50">以你最强的偏好为 100%，负值表示低于平均水平。</p>
             <div className="mt-3 space-y-2">
-              {CATEGORIES.map((c) => {
-                const w = p.preference_vector[c] ?? 0
-                return (
-                  <div key={c} className="flex items-center gap-2 text-sm">
-                    <span className="w-24 text-ink/70">{c}</span>
-                    <span className="h-3 flex-1 overflow-hidden rounded-full bg-ink/10">
-                      <span className="block h-full rounded-full bg-grape" style={{ width: `${Math.round(w * 100)}%` }} />
-                    </span>
-                    <span className="w-10 text-right tabular-nums">{w.toFixed(2)}</span>
-                  </div>
-                )
-              })}
+              {(() => {
+                const vals = CATEGORIES.map((c) => p.preference_vector[c] ?? 0)
+                const maxV = Math.max(...vals, 0.0001)
+                const minV = Math.min(...vals, 0)
+                const span = Math.max(0.0001, maxV - minV)
+                return CATEGORIES.map((c) => {
+                  const w = p.preference_vector[c] ?? 0
+                  const pct = Math.max(0, Math.min(1, (w - minV) / span))
+                  return (
+                    <div key={c} className="flex items-center gap-2 text-sm">
+                      <span className="w-24 text-ink/70">{c}</span>
+                      <span className="h-3 flex-1 overflow-hidden rounded-full bg-ink/10">
+                        <span className="block h-full rounded-full bg-terra" style={{ width: `${Math.round(pct * 100)}%` }} />
+                      </span>
+                      <span className="w-10 text-right tabular-nums text-ink/60">{Math.round(pct * 100)}%</span>
+                    </div>
+                  )
+                })
+              })()}
             </div>
           </div>
           <div className="card p-5">
