@@ -26,13 +26,17 @@
 
 ### 功能页
 
-| 推荐结果：五种算法切换、距离与理由 | 旅行画像：十维雷达图与偏好权重 |
+| 系统一览：数据规模与能力概览 | 推荐结果：五种算法切换、距离与理由 |
 | --- | --- |
-| ![推荐页](docs/screenshots/09-recommend.jpg) | ![旅行画像](docs/screenshots/10-profile.jpg) |
-| **算法对比：离线评估与并排结果** | **景点库：分类筛选与搜索** |
-| ![算法对比](docs/screenshots/11-compare.jpg) | ![景点库](docs/screenshots/12-attractions.jpg) |
-| **景点详情：介绍、评分、相似推荐** | **手机宽度（390 px）** |
-| ![景点详情](docs/screenshots/13-attraction-detail.jpg) | ![手机首屏](docs/screenshots/14-mobile-hero.jpg) |
+| ![系统一览](docs/screenshots/08-system-overview.jpg) | ![推荐页](docs/screenshots/09-recommend.jpg) |
+| **旅行画像：十维雷达图与偏好权重** | **算法对比：离线评估与并排结果** |
+| ![旅行画像](docs/screenshots/10-profile.jpg) | ![算法对比](docs/screenshots/11-compare.jpg) |
+| **景点库：分类筛选与搜索** | **景点详情：介绍、评分、相似推荐** |
+| ![景点库](docs/screenshots/12-attractions.jpg) | ![景点详情](docs/screenshots/13-attraction-detail.jpg) |
+
+手机宽度（390 px）：
+
+![手机首屏](docs/screenshots/14-mobile-hero.jpg)
 
 ## 能做什么
 
