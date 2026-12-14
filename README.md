@@ -6,6 +6,34 @@
 
 > 核心在推荐引擎，前端只是把引擎做的事讲清楚：推荐会随用户变化、画像由行为实时生成、算法差异可被看见。
 
+## 效果预览
+
+截图全部来自真实数据模式（`DATA_MODE=real`，6,761 个景点 / 349 座城市 / 1,209 位模拟用户 / 41,119 条评分），由 `frontend/scripts/shoot.mjs` 驱动无头 Edge 自动生成，未做修图。
+
+### 宣传首页
+
+滚动叙事：撕纸形状的首屏、描边空心标题、城市点阵地图、按滚动进度绘制的路径与编号照片卡。
+
+![宣传首页首屏：撕纸形状的雪山湖照片与「在你身边的每一个目的地」](docs/screenshots/01-landing-hero.jpg)
+
+| 深色段落：围绕你的偏好排出来的清单 | 六步流程：编号照片卡与虚线路径 |
+| --- | --- |
+| ![深色段落与城市点阵](docs/screenshots/02-landing-dark.jpg) | ![六步流程上半](docs/screenshots/03-landing-steps.jpg) |
+| **六步流程：打分到反馈** | **全幅照片带：你可以信赖的依据** |
+| ![六步流程下半](docs/screenshots/04-landing-steps2.jpg) | ![全幅照片带与数据统计](docs/screenshots/05-landing-evidence.jpg) |
+| **演示身份轮播** | **开始表单与页脚** |
+| ![九个演示身份](docs/screenshots/06-landing-personas.jpg) | ![开始表单与深色页脚](docs/screenshots/07-landing-start.jpg) |
+
+### 功能页
+
+| 推荐结果：五种算法切换、距离与理由 | 旅行画像：十维雷达图与偏好权重 |
+| --- | --- |
+| ![推荐页](docs/screenshots/09-recommend.jpg) | ![旅行画像](docs/screenshots/10-profile.jpg) |
+| **算法对比：离线评估与并排结果** | **景点库：分类筛选与搜索** |
+| ![算法对比](docs/screenshots/11-compare.jpg) | ![景点库](docs/screenshots/12-attractions.jpg) |
+| **景点详情：介绍、评分、相似推荐** | **手机宽度（390 px）** |
+| ![景点详情](docs/screenshots/13-attraction-detail.jpg) | ![手机首屏](docs/screenshots/14-mobile-hero.jpg) |
+
 ## 能做什么
 
 - **冷启动推荐**：注册时选几类感兴趣的景点，立刻得到基于内容的推荐和理由
@@ -79,7 +107,9 @@ cp .env.example .env
 | 基于内容 | 用户偏好向量 × 景点类型/文本相似度（α = 0.6） | 冷启动、可解释 |
 | ItemCF | 隐式“共喜”相似度：4 分及以上视为喜欢，按评分加权求和 | 有一定评分量 |
 | NCF | GMF(16) + MLP(32) | 评分量充足 |
-| 混合重排 | NCF 0.45 / ItemCF 0.25 / 内容 0.10 / 类型 0.15 / 热度 0.05，距离按 τ = 100 km 衰减，含季节因子 | 默认 |
+| 混合重排 | NCF 0.10 / ItemCF 0.20 / 内容 0.20 / 类型 0.20 / 热度 0.20 / 季节 0.10 | 默认 |
+
+混合重排随后乘上距离因子 `0.5 + 0.5·e^(−d / 100 km)`，再限制同类型扎堆。权重不是拍脑袋定的：六种方法在留一法评估下逐一比较（`experiments/metrics.json`，页面见“算法对比”），hit@10 从热门榜的 0.0074 提升到“混合 + 距离”的 0.0447。
 
 NCF 模型缺失或与当前数据池不一致时自动回退到基于内容，接口始终可用。
 
@@ -111,6 +141,7 @@ POST /api/auth/register|login|demo-login
 真实模式下的数据来源与边界：
 
 - 景点主数据（名称、地址、介绍、评分、门票、开放时间、建议时长与季节、图片）来自去哪儿城市景点数据集，仅用于课程学习与研究，不对外分发。
+- 景点配图直接取自数据集原链接，个别 POI 的图片可能与景点本体不符（原数据集错配），不影响推荐逻辑。
 - 数据集没有经纬度：能按名称匹配到中文维基百科 / Wikidata 的用真实坐标（CC BY-SA 4.0 / CC0），其余用城市中心点加确定性抖动，`source` 字段标注 `qunar+poi` 或 `qunar+city`，地图上的位置仅供参考。
 - 评分与评论全部为程序生成的模拟数据：模拟用户按 8 类旅行人格和各自的“口味标签”产生偏好，每条评分带 `source=simulated`；9 个演示账号的评分带 `source=demo`。接口 `/api/meta/data-info` 会返回这些说明。
 - 切换模式后重新训练与评估：`python ml/train_ncf.py --epochs 30`、`python ml/evaluate.py --epochs 30`，结果写入 `experiments/metrics.json`，在“算法对比”页展示。
