@@ -9,6 +9,7 @@ export default defineConfig({
   server: {
     port: 5174,
     strictPort: true,
+    fs: { strict: false },
     proxy: { '/api': { target: 'http://127.0.0.1:8020', changeOrigin: true } },
   },
 })
