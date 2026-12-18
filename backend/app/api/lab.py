@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from ..core.config import EXPERIMENTS_DIR
 from ..db import get_db
 from ..models import User
+from ..services.movielens import movie_recommender
 from ..services.profile import build_profile
 from ..services.recommender import ALGORITHMS, ALGORITHM_LABELS, RecInput, recommender
 from .deps import get_current_user, get_optional_user
@@ -18,10 +19,17 @@ router = APIRouter(prefix="/lab", tags=["lab"])
 def compare(
     user_id: int | None = None,
     k: int = 10,
+    dataset: str = "tourism",
+    genres: str = "",
     current: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
-    """同一个用户下五种方法并排：选择当前用户、任意已有用户或预置演示账号。"""
+    """同一个用户下五种方法并排：选择当前用户、任意已有用户或预置演示账号。
+
+    dataset=tourism（默认）：智慧旅游景点的五列推荐；
+    dataset=movielens：把用户画像映射为电影题材口味，在 MovieLens 100K 里找“观影分身”，
+    用同一套五种算法出电影片单；genres=Action,Comedy 可微调题材口味（重新匹配分身）。
+    """
     target = current
     if user_id is not None and (current is None or user_id != current.id):
         target = db.get(User, user_id)
@@ -32,6 +40,19 @@ def compare(
         target = db.scalar(select(User).where(User.is_seed.is_(True)).order_by(User.id))
     if target is None:
         raise HTTPException(status_code=404, detail="没有可用的用户")
+    k = max(1, min(int(k), 20))
+    profile = build_profile(db, target)
+    base_user = {"id": target.id, "nickname": profile["nickname"], "labels": profile["labels"], "city": profile.get("city"), "is_seed": target.is_seed}
+
+    if dataset == "movielens":
+        if not movie_recommender.ensure_loaded():
+            raise HTTPException(status_code=503, detail="MovieLens 100K 数据或 NCF 模型尚未就绪（检查 data/raw/movielens 与 models/ncf_movielens.pt）")
+        picks = [g.strip() for g in genres.split(",") if g.strip()]
+        result = movie_recommender.compare(profile["preference_vector"], target.age_band, target.gender, picks, k=k)
+        return {"dataset": "movielens", "user": base_user, **result}
+    if dataset != "tourism":
+        raise HTTPException(status_code=404, detail="未知数据集")
+
     lat, lng, city_id = target.last_lat, target.last_lng, target.city_id
     columns = []
     for algo in ALGORITHMS:
@@ -39,11 +60,7 @@ def compare(
         for it in items:
             it["reason"] = f"{it['category']}・评分{it['avg_rating']:g}"
         columns.append({"algorithm": algo, "label": ALGORITHM_LABELS[algo], "items": items})
-    profile = build_profile(db, target)
-    return {
-        "user": {"id": target.id, "nickname": profile["nickname"], "labels": profile["labels"], "city": profile.get("city"), "is_seed": target.is_seed},
-        "columns": columns,
-    }
+    return {"dataset": "tourism", "user": base_user, "columns": columns}
 
 
 @router.get("/metrics")

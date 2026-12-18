@@ -95,8 +95,40 @@ export type HomeStats = { attractions: number; cities: number; users: number; ra
 export type CompareColumn = { algorithm: string; label: string; items: RecItem[] }
 
 export type CompareResponse = {
+  dataset?: string
   user: { id: number; nickname: string; labels: string[]; city: string | null; is_seed: boolean }
   columns: CompareColumn[]
+}
+
+export type MovieRecItem = {
+  movie_id: number
+  title: string
+  year: number | null
+  genres: string[]
+  avg_rating: number
+  rating_count: number
+  score: number
+}
+
+export type MovieCompareColumn = { algorithm: string; label: string; items: MovieRecItem[]; fallback_note?: string }
+
+export type MovieCompareResponse = {
+  dataset: 'movielens'
+  user: { id: number; nickname: string; labels: string[]; city: string | null; is_seed: boolean }
+  twin: {
+    ml_user_id: number
+    age: number | null
+    gender: string
+    occupation: string
+    n_ratings: number
+    match: number
+    top_genres: string[]
+    shared_genres: string[]
+  }
+  mapped_genres: string[]
+  default_genres: string[]
+  genre_options: { key: string; label: string }[]
+  columns: MovieCompareColumn[]
 }
 
 export type MetricsResponse = {
