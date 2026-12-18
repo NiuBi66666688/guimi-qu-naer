@@ -56,11 +56,11 @@ backend/   FastAPI + SQLAlchemy + SQLite
   app/ml/ncf.py               NCF 模型（GMF + MLP，PyTorch）
   app/services/explain.py     规则解释 + 大模型润色（OpenAI 兼容协议，多厂商预设）
   app/api/                    接口层
-ml/         训练与评估脚本（NCF 训练、离线评估）
+ml/         训练与评估脚本（NCF 训练、智慧旅游数据集评估、MovieLens 100K 对比评估）
 pipeline/   真实数据清洗与用户行为模拟
-data/       数据库（sample.db 演示库自动生成；app.db 真实数据）
+data/       数据库（sample.db 演示库自动生成；app.db 真实数据）；data/raw/movielens/ 为第二数据集
 models/     训练产物（ncf.pt + ncf_meta.json）
-experiments/ 评估结果（metrics.json）
+experiments/ 评估结果（metrics.json 智慧旅游数据集；metrics_movielens.json MovieLens 100K）
 ```
 
 ## 快速开始
@@ -113,7 +113,9 @@ cp .env.example .env
 | NCF | GMF(16) + MLP(32) | 评分量充足 |
 | 混合重排 | NCF 0.10 / ItemCF 0.20 / 内容 0.20 / 类型 0.20 / 热度 0.20 / 季节 0.10 | 默认 |
 
-混合重排随后乘上距离因子 `0.5 + 0.5·e^(−d / 100 km)`，再限制同类型扎堆。权重不是拍脑袋定的：六种方法在留一法评估下逐一比较（`experiments/metrics.json`，页面见“算法对比”），hit@10 从热门榜的 0.0074 提升到“混合 + 距离”的 0.0447。
+混合重排随后乘上距离因子 `0.5 + 0.5·e^(−d / 100 km)`，再限制同类型扎堆。权重不是拍脑袋定的：六种方法在留一法评估下逐一比较（`experiments/metrics.json`，页面见“算法对比”），hit@10 从热门榜的 0.0074 提升到“混合 + 距离”的 0.0447，对应 precision@10 0.0045、recall@10 0.0447、F1@10 0.0081、MRR 0.0143；NCF 在留出项上的评分预测误差为 RMSE 0.7367、MAE 0.6268。
+
+为了验证算法不是只对单一数据有效，同一套留一法评估流程（相同指标定义）又在公开推荐系统数据集 **MovieLens 100K**（943 用户 × 1682 电影 × 100,000 条 1~5 分评分，以 19 个题材标记作为内容特征；结果在 `experiments/metrics_movielens.json`）上跑了一遍：热门榜 hit@10 0.1465、基于内容 0.0159、ItemCF 0.2686、NCF 0.0754、混合 0.1518；NCF 的 RMSE 0.8923、MAE 0.7119。两个数据集上各方法的排名不同（旅游数据上“混合 + 距离”最好，电影数据上隐式 ItemCF 最好、混合权重未重调），说明混合权重需要结合领域特征来定——这也是系统把五种算法并排展示、把权重公开出来的原因。在“算法对比”页可以在两个数据集之间切换查看这张表。
 
 NCF 模型缺失或与当前数据池不一致时自动回退到基于内容，接口始终可用。
 
@@ -122,7 +124,7 @@ NCF 模型缺失或与当前数据池不一致时自动回退到基于内容，�
 ```
 GET  /api/recommendations?algorithm=popular|content|itemcf|ncf|hybrid&k=12&lat=&lng=&city_id=&explain=rule|llm
 GET  /api/lab/compare?k=8              五种算法并排
-GET  /api/lab/metrics                  离线评估结果
+GET  /api/lab/metrics?dataset=tourism|movielens  离线评估结果（默认 tourism）
 GET  /api/me/profile                   画像（偏好向量、标签、统计）
 GET  /api/me/history                   评分与收藏历史
 POST /api/ratings  POST /api/favorites 评分 / 收藏（切换）
@@ -149,6 +151,7 @@ POST /api/auth/register|login|demo-login
 - 数据集没有经纬度：能按名称匹配到中文维基百科 / Wikidata 的用真实坐标（CC BY-SA 4.0 / CC0），其余用城市中心点加确定性抖动，`source` 字段标注 `qunar+poi` 或 `qunar+city`，地图上的位置仅供参考。
 - 评分与评论全部为程序生成的模拟数据：模拟用户按 8 类旅行人格和各自的“口味标签”产生偏好，每条评分带 `source=simulated`；9 个演示账号的评分带 `source=demo`。接口 `/api/meta/data-info` 会返回这些说明。
 - 切换模式后重新训练与评估：`python ml/train_ncf.py --epochs 30`、`python ml/evaluate.py --epochs 30`，结果写入 `experiments/metrics.json`，在“算法对比”页展示。
+- 附加对比数据集：MovieLens 100K（GroupLens 公开数据集，仅用于课程实验对比，文件位于 `data/raw/movielens/`：`u.data`、`u.item`；如缺失可从 GroupLens 官网下载 `ml-100k.zip` 解压。运行 `python ml/evaluate_movielens.py --epochs 30` 生成 `experiments/metrics_movielens.json`。
 
 ## 作者
 

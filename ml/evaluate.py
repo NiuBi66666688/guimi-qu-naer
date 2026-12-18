@@ -88,6 +88,7 @@ def main() -> int:
     rr = {m: 0.0 for m in METHODS}
     shown = {m: set() for m in METHODS}
     ncf_sq_err = []
+    ncf_abs_err = []
     cold_users = 0
     cold_hits = {m: {k: 0 for k in args.k} for m in ("popular", "content", "ncf", "hybrid", "hybrid+loc")}
 
@@ -102,8 +103,10 @@ def main() -> int:
         mask[h] = True  # 留出项本身必须允许被推荐
         C, C_type, _ = recommender.content_scores(uid)
         I = recommender.itemcf_scores(uid)
-        N = _minmax(model.predict_all(u))
-        ncf_sq_err.append((float(model.predict_all(u)[h]) - true_score) ** 2)
+        pred = model.predict_all(u)
+        N = _minmax(pred)
+        ncf_sq_err.append((float(pred[h]) - true_score) ** 2)
+        ncf_abs_err.append(abs(float(pred[h]) - true_score))
         scores = {"popular": popular, "content": C, "itemcf": I if I is not None else popular, "ncf": N}
         parts = {"content": C, "type": _minmax(C_type), "popularity": recommender.popularity, "season": season, "ncf": N}
         if I is not None:
@@ -131,13 +134,21 @@ def main() -> int:
     n_eval = len(held)
     metrics = {m: {f"hit@{k}": round(hits[m][k] / n_eval, 4) for k in args.k} for m in METHODS}
     for m in METHODS:
-        metrics[m][f"precision@{kmax}"] = round(hits[m][kmax] / n_eval / kmax, 4)
+        # 留一法每个用户只有 1 个留出的相关项：recall@K 与 hit@K 数值相同；F1 由 precision 与 recall 的调和平均得到
+        p = hits[m][kmax] / n_eval / kmax
+        r = hits[m][kmax] / n_eval
+        f1 = 2 * p * r / (p + r) if (p + r) > 0 else 0.0
+        metrics[m][f"precision@{kmax}"] = round(p, 4)
+        metrics[m][f"recall@{kmax}"] = round(r, 4)
+        metrics[m][f"f1@{kmax}"] = round(f1, 4)
         metrics[m]["mrr"] = round(rr[m] / n_eval, 4)
         metrics[m][f"coverage@{kmax}"] = round(len(shown[m]) / n_items, 4)
     cold = {m: {f"hit@{k}": round(cold_hits[m][k] / cold_users, 4) if cold_users else None for k in args.k} for m in cold_hits}
 
     out = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "dataset": "tourism",
+        "dataset_label": "智慧旅游景点数据集（自建）",
         "data_mode": settings.data_mode,
         "protocol": "leave-one-out：每个用户随机留出 1 条 ≥4 分的评分，NCF 在剩余矩阵上重训；hybrid 不带位置，hybrid+loc 以用户常住城市为位置乘以距离因子",
         "n_users": n_eval,
@@ -149,6 +160,7 @@ def main() -> int:
         "metrics": metrics,
         "cold_start": cold,
         "ncf_rmse": round(float(np.sqrt(np.mean(ncf_sq_err))), 4),
+        "ncf_mae": round(float(np.mean(ncf_abs_err)), 4),
         "weights": WEIGHTS,
     }
     EXPERIMENTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -157,7 +169,7 @@ def main() -> int:
     print(f"{'method':12s}" + "".join(f"{f'hit@{k}':>10s}" for k in args.k) + f"{'mrr':>10s}{'cov':>8s}")
     for m in METHODS:
         print(f"{m:12s}" + "".join(f"{metrics[m][f'hit@{k}']:10.3f}" for k in args.k) + f"{metrics[m]['mrr']:10.3f}{metrics[m][f'coverage@{kmax}']:8.3f}")
-    print(f"ncf rmse on held-out: {out['ncf_rmse']:.4f}；cold-start users: {cold_users}")
+    print(f"ncf rmse on held-out: {out['ncf_rmse']:.4f}；mae: {out['ncf_mae']:.4f}；cold-start users: {cold_users}")
     print(f"[done] -> {EXPERIMENTS_DIR / 'metrics.json'} ({time.time() - t0:.1f}s)")
     return 0
 

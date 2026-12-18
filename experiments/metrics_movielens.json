@@ -1,0 +1,72 @@
+{
+  "generated_at": "2026-12-18T07:05:35.709830+00:00",
+  "dataset": "movielens",
+  "dataset_label": "MovieLens 100K（电影评分）",
+  "dataset_source": "GroupLens MovieLens 100K：943 用户 × 1682 电影，100,000 条 1~5 分评分",
+  "protocol": "leave-one-out：每个用户随机留出 1 条 ≥4 分的评分，NCF 在剩余矩阵上重训；电影数据无季节与地理位置，内容特征为 19 个题材标记",
+  "n_users": 942,
+  "n_items": 1682,
+  "n_ratings": 100000,
+  "methods": [
+    "popular",
+    "content",
+    "itemcf",
+    "ncf",
+    "hybrid"
+  ],
+  "metrics": {
+    "popular": {
+      "hit@5": 0.0849,
+      "hit@10": 0.1465,
+      "precision@10": 0.0146,
+      "recall@10": 0.1465,
+      "f1@10": 0.0266,
+      "mrr": 0.0551,
+      "coverage@10": 0.0535
+    },
+    "content": {
+      "hit@5": 0.0096,
+      "hit@10": 0.0159,
+      "precision@10": 0.0016,
+      "recall@10": 0.0159,
+      "f1@10": 0.0029,
+      "mrr": 0.0043,
+      "coverage@10": 0.701
+    },
+    "itemcf": {
+      "hit@5": 0.2017,
+      "hit@10": 0.2686,
+      "precision@10": 0.0269,
+      "recall@10": 0.2686,
+      "f1@10": 0.0488,
+      "mrr": 0.129,
+      "coverage@10": 0.1403
+    },
+    "ncf": {
+      "hit@5": 0.0488,
+      "hit@10": 0.0754,
+      "precision@10": 0.0075,
+      "recall@10": 0.0754,
+      "f1@10": 0.0137,
+      "mrr": 0.0318,
+      "coverage@10": 0.1171
+    },
+    "hybrid": {
+      "hit@5": 0.0966,
+      "hit@10": 0.1518,
+      "precision@10": 0.0152,
+      "recall@10": 0.1518,
+      "f1@10": 0.0276,
+      "mrr": 0.0575,
+      "coverage@10": 0.2218
+    }
+  },
+  "ncf_rmse": 0.8923,
+  "ncf_mae": 0.7119,
+  "weights": {
+    "ncf": 0.1,
+    "itemcf": 0.2,
+    "content": 0.4,
+    "popularity": 0.2
+  }
+}

@@ -47,10 +47,14 @@ def compare(
 
 
 @router.get("/metrics")
-def metrics():
-    path = EXPERIMENTS_DIR / "metrics.json"
+def metrics(dataset: str = "tourism"):
+    """离线评估结果：dataset=tourism（默认，智慧旅游数据集）或 movielens（MovieLens 100K）。"""
+    files = {"tourism": "metrics.json", "movielens": "metrics_movielens.json"}
+    if dataset not in files:
+        raise HTTPException(status_code=404, detail="未知数据集")
+    path = EXPERIMENTS_DIR / files[dataset]
     if not path.exists():
-        return {"available": False, "note": "离线评估尚未运行：python -m ml.evaluate", "methods": [], "metrics": {}}
+        return {"available": False, "dataset": dataset, "note": "离线评估尚未运行", "methods": [], "metrics": {}}
     return {"available": True, **json.loads(path.read_text(encoding="utf-8"))}
 
 

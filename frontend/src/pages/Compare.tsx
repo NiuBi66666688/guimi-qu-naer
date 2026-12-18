@@ -1,15 +1,34 @@
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { get } from '@/lib/api'
 import { useAuth } from '@/store/auth'
-import { ErrorBox, Loading, Pill } from '@/components/ui'
+import { ErrorBox, Loading, Pill, Tabs } from '@/components/ui'
 import type { CompareResponse, MetricsResponse } from '@/types'
 
 const METHOD_LABEL: Record<string, string> = { popular: '热门榜', content: '基于内容', itemcf: 'ItemCF', ncf: 'NCF', hybrid: '混合重排', 'hybrid+loc': '混合 + 距离' }
 
+const DATASET_TABS = [
+  { key: 'tourism', label: '智慧旅游数据集' },
+  { key: 'movielens', label: 'MovieLens 100K' },
+] as const
+type DatasetKey = (typeof DATASET_TABS)[number]['key']
+
+const METRIC_LABEL: Record<string, string> = { mrr: 'MRR', 'precision@10': 'precision@10', 'recall@10': 'recall@10', 'f1@10': 'f1@10' }
+const metricHeader = (k: string) =>
+  k.startsWith('hit@')
+    ? `hit@${k.slice(4)}（留出的条目进前 ${k.slice(4)}）`
+    : k.startsWith('coverage@')
+      ? `coverage@${k.slice(9)}（被推荐过的条目占比）`
+      : (METRIC_LABEL[k] ?? k)
+
 export function Compare() {
   const user = useAuth((s) => s.user)
+  const [dataset, setDataset] = useState<DatasetKey>('tourism')
   const cmp = useQuery({ queryKey: ['compare', user?.id], queryFn: () => get<CompareResponse>(`/lab/compare?k=8`) })
-  const metrics = useQuery({ queryKey: ['metrics'], queryFn: () => get<MetricsResponse>('/lab/metrics') })
+  const metrics = useQuery({
+    queryKey: ['metrics', dataset],
+    queryFn: () => get<MetricsResponse>(dataset === 'tourism' ? '/lab/metrics' : `/lab/metrics?dataset=${dataset}`),
+  })
 
   const popularIds = new Set(cmp.data?.columns.find((c) => c.algorithm === 'popular')?.items.map((i) => i.attraction_id) ?? [])
 
@@ -22,14 +41,23 @@ export function Compare() {
 
       {metrics.data?.available && metrics.data.methods && (
         <div className="mt-5 overflow-x-auto rounded-3xl bg-cream p-4 shadow-sm">
-          <h2 className="font-semibold">离线评估（留出法，{metrics.data.methods.length} 种方法）</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-semibold">
+              离线评估（留一法，{metrics.data.methods.length} 种方法）
+              <span className="ml-2 text-xs font-normal text-ink/60">
+                {metrics.data.dataset_label}
+                {metrics.data.n_users != null && ` · ${metrics.data.n_users} 用户 / ${metrics.data.n_items} 条目 / ${metrics.data.n_ratings} 条评分`}
+              </span>
+            </h2>
+            <Tabs tabs={[...DATASET_TABS]} value={dataset} onChange={setDataset} />
+          </div>
           <table className="mt-2 w-full text-sm">
             <thead>
               <tr className="text-left text-ink/60">
                 <th className="py-1 pr-4">方法</th>
                 {Object.keys(metrics.data.metrics?.[metrics.data.methods[0]] ?? {}).map((k) => (
                   <th key={k} className="py-1 pr-4">
-                    {k.startsWith('hit@') ? `hit@${k.slice(4)}（留出的景点进前 ${k.slice(4)}）` : k.startsWith('coverage@') ? `coverage@${k.slice(9)}（被推荐过的景点占比）` : k}
+                    {metricHeader(k)}
                   </th>
                 ))}
               </tr>
@@ -47,6 +75,10 @@ export function Compare() {
               ))}
             </tbody>
           </table>
+          <p className="mt-2 text-xs text-ink/60">
+            NCF 评分预测：RMSE {metrics.data.ncf_rmse?.toFixed(4)} · MAE {metrics.data.ncf_mae?.toFixed(4)}。precision / recall / F1 为 top-10 排序指标；留一法每人只有 1 条留出相关项，recall@10 与 hit@10 数值相同。
+            {dataset === 'movielens' && ' 电影数据集没有季节与地理位置特征，内容特征取 19 个题材标记，混合重排由内容 + 热度 + ItemCF + NCF 组成。'}
+          </p>
         </div>
       )}
 
@@ -98,7 +130,7 @@ export function Compare() {
           </div>
         ))}
       </div>
-      {!metrics.data?.available && <p className="mt-4 text-xs text-ink/50">离线评估结果尚未生成：运行评估脚本后会在 experiments/metrics.json 产出并显示在这里。</p>}
+      {!metrics.data?.available && <p className="mt-4 text-xs text-ink/50">离线评估结果尚未生成：在 backend 目录运行 ml/evaluate.py（旅游数据集）或 ml/evaluate_movielens.py（MovieLens 100K）后会在 experiments/ 下产出并显示在这里。</p>}
     </div>
   )
 }

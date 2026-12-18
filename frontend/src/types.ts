@@ -102,6 +102,14 @@ export type CompareResponse = {
 export type MetricsResponse = {
   available: boolean
   note?: string
+  dataset?: string
+  dataset_label?: string
+  dataset_source?: string
+  n_users?: number
+  n_items?: number
+  n_ratings?: number
+  ncf_rmse?: number
+  ncf_mae?: number
   methods?: string[]
   metrics?: Record<string, Record<string, number>>
   ranking?: Record<string, Record<string, number>>
